@@ -292,6 +292,10 @@ body{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
         <input type="checkbox" id="forc-sig" style="margin:0">
         significance mask
       </label>
+      <label style="display:flex;gap:4px;align-items:center;color:var(--tx2)" title="Divide rho by this sample's SIRM (median of the re-saturation moments; for in-field VSM data the last point of each curve, i.e. an Ms proxy). Units become 1/T², so samples of different mass can share one colour range.">
+        <input type="checkbox" id="forc-norm" style="margin:0" onchange="forcDiagRecompute()">
+        normalise by SIRM
+      </label>
       <span style="color:var(--tx3);border-left:1px solid var(--bdr);padding-left:10px;margin-left:6px;font-size:9px;text-transform:uppercase;letter-spacing:.05em">colour scale</span>
       <label style="display:flex;gap:4px;align-items:center;color:var(--tx2)" title="How rho maps to colour. linear = as measured. square stretches the top of the range (structure inside the central ridge). sqrt / log stretch the bottom (weak features, tails). Hover always reports the true rho.">
         mode
@@ -2474,7 +2478,7 @@ function buildLayout(samples, op){
       return Object.assign({}, common, {
         title:TT(`FORC ridge profile: ${sname}`),
         xaxis:ax('B<sub>c</sub> (mT)', {rangemode:'tozero'}),
-        yaxis:ax('ρ (Am²/T²)', {exponentformat:'power', rangemode:'tozero'}),
+        yaxis:ax(`ρ (${ForcDiagState.units})`, {exponentformat:'power', rangemode:'tozero'}),
         yaxis2:ax('crest B<sub>u</sub> (mT)', {overlaying:'y', side:'right', showgrid:false, zeroline:true}),
         margin:M(72,72,36,72),
         showlegend:true
@@ -3270,7 +3274,10 @@ const ForcDiagState = { smoothingFactor: 3, gridSize: 'auto', colormap: 'inferno
   //   zScale  : 'linear' | 'sqrt' | 'square' | 'log'  — mapping from rho to colour
   //   zMinPct / zMaxPct : colour-bar limits as % of peak |rho|; null = auto percentile
   //   nLevels : number of filled contour bands between those limits
-  zScale: 'linear', zMinPct: null, zMaxPct: null, nLevels: 20, lastGrid: null, lastScale: null };
+  zScale: 'linear', zMinPct: null, zMaxPct: null, nLevels: 20, lastGrid: null, lastScale: null,
+  // normSIRM: divide rho by the sample's SIRM (median re-saturation moment; Ms-proxy for
+  // in-field VSM data) so samples of different mass share one colour bar. Units 1/T².
+  normSIRM: false, units: 'Am²/T²', normValue: NaN };
 
 // Plotly-format colorscale stops for matplotlib-compatible colormaps
 const FORC_COLORMAPS = {
@@ -3619,6 +3626,18 @@ function tForcDiag(samples){
     }
   }
 
+  // Optional SIRM normalisation (display-side): ρ / SIRM → 1/T².
+  ForcDiagState.units = 'Am²/T²'; ForcDiagState.normValue = NaN;
+  if (ForcDiagState.normSIRM){
+    const rem = _forcRem(d);
+    const sirm = rem && Number.isFinite(rem.SIRM) && rem.SIRM > 0 ? rem.SIRM : NaN;
+    if (Number.isFinite(sirm)){
+      for (let yi = 0; yi < gs; yi++) for (let xi = 0; xi < gs; xi++)
+        if (z[yi][xi] !== null) z[yi][xi] = z[yi][xi] / sirm;
+      ForcDiagState.units = '1/T²'; ForcDiagState.normValue = sirm;
+    }
+  }
+
   // Compute symmetric colour scale based on ρ magnitude in the valid region
   let absMax = 0;
   for (let yi = 0; yi < gs; yi++){
@@ -3696,10 +3715,10 @@ function tForcDiag(samples){
     zauto: false,
     autocontour: false,
     contours: { coloring: 'fill', showlabels: false, start: sc.zmin, end: sc.zmax, size: (sc.zmax - sc.zmin) / sc.levels },
-    colorbar: Object.assign({ title: { text: 'Am²/T²', side: 'right' }, thickness: 14, len: 0.85, exponentformat: 'power' }, sc.colorbar),
+    colorbar: Object.assign({ title: { text: ForcDiagState.units, side: 'right' }, thickness: 14, len: 0.85, exponentformat: 'power' }, sc.colorbar),
     connectgaps: false,
     name: sName,
-    hovertemplate: 'B<sub>c</sub>=%{x:.1f} mT<br>B<sub>u</sub>=%{y:.1f} mT<br>ρ=%{customdata:.3e}<extra></extra>',
+    hovertemplate: 'B<sub>c</sub>=%{x:.1f} mT<br>B<sub>u</sub>=%{y:.1f} mT<br>' + (ForcDiagState.normSIRM && Number.isFinite(ForcDiagState.normValue) ? 'ρ/SIRM' : 'ρ') + '=%{customdata:.3e}<extra></extra>',
     customdata: z,
   };
   return [trace];
@@ -3783,7 +3802,7 @@ function forcColourMapping(z, gs, peak, zMin, zMax, mode, nLevels){
   const ticks = niceTicks(zMin, zMax, f);
   return { mode, levels, z: zt, zmin: tmin, zmax: tmax, loLin: zMin, hiLin: zMax,
            colorbar: { tickmode: 'array', tickvals: ticks.map(f), ticktext: ticks.map(fmt),
-                       title: { text: `Am²/T² (${mode} colour scale)`, side: 'right' } } };
+                       title: { text: `${ForcDiagState.units} (${mode} colour scale)`, side: 'right' } } };
 }
 
 // ─── Central-ridge profile ─────────────────────────────────────────────────
@@ -7798,7 +7817,7 @@ function runPlot(samples, op){
   hideAll();
   // Show FORC controls only on FORC_DIAG
   const forcCtrl = document.getElementById('forc-controls');
-  if(forcCtrl) forcCtrl.style.display = (op === 'FORC_DIAG') ? 'flex' : 'none';
+  if(forcCtrl) forcCtrl.style.display = (op === 'FORC_DIAG' || op === 'FORC_RIDGE') ? 'flex' : 'none';
   if(op === 'PCA_FITS') renderFitPanel();
   showCaption(op);
   document.getElementById('save-btn').style.display = 'inline-block';
@@ -7855,6 +7874,7 @@ function runPlot(samples, op){
       info.textContent = r ? `${r.forcData.curves.length} curves · SF=${r.smoothingFactor} · grid ${r.gridSize}×${r.gridSize}${ForcDiagState.gridSize==='auto'?' (native)':''} · ${ForcDiagState.colormap}`
         + (r.rhoPeak ? ` · ρ peak ${r.rhoPeak.toExponential(2)}` : '')
         + (Number.isFinite(r.ridgeBuMT) ? ` · ridge Bᵤ ≈ ${r.ridgeBuMT.toFixed(1)} mT` : '')
+        + (Number.isFinite(ForcDiagState.normValue) ? ` · ρ/SIRM (SIRM ${ForcDiagState.normValue.toExponential(2)} Am²)` : '')
         + (ForcDiagState.lastScale ? ` · colour ${ForcDiagState.lastScale.mode} ${ForcDiagState.lastScale.minPct.toFixed(0)}–${ForcDiagState.lastScale.maxPct.toFixed(0)}% of peak, ${ForcDiagState.lastScale.levels} levels` : '') : '';
     }
   }
@@ -9079,6 +9099,8 @@ function forcDiagRecompute(){
   if(nfEl){ const nf = parseFloat(nfEl.value);
             ForcDiagState.noiseFloor = (Number.isFinite(nf) && nf >= 0 && nf < 1) ? nf : 0; }
   if(sgEl){ ForcDiagState.sigMask = !!sgEl.checked; }
+  const nmEl = document.getElementById('forc-norm');
+  if(nmEl){ ForcDiagState.normSIRM = !!nmEl.checked; }
   const zsEl = document.getElementById('forc-zs');
   const zminEl = document.getElementById('forc-zmin'), zmaxEl = document.getElementById('forc-zmax');
   const nlEl = document.getElementById('forc-nl');
@@ -9086,12 +9108,12 @@ function forcDiagRecompute(){
   if(zminEl){ const v = parseFloat(zminEl.value); ForcDiagState.zMinPct = Number.isFinite(v) ? v : null; }
   if(zmaxEl){ const v = parseFloat(zmaxEl.value); ForcDiagState.zMaxPct = Number.isFinite(v) ? v : null; }
   if(nlEl){ const v = parseInt(nlEl.value); ForcDiagState.nLevels = (Number.isFinite(v) && v >= 4 && v <= 80) ? v : 20; }
-  // Re-run the FORC_DIAG plot if that's the current op
-  if(S.activeOp === 'FORC_DIAG' && S.samples && S.samples.length > 0){
+  // Re-run the FORC_DIAG / FORC_RIDGE plot if that's the current op
+  if((S.activeOp === 'FORC_DIAG' || S.activeOp === 'FORC_RIDGE') && S.samples && S.samples.length > 0){
     const selSamps = S.samples.filter(s => s.selected).map(s => s._d);
     if(selSamps.length > 0){
       const t0 = performance.now();
-      runPlot(selSamps, 'FORC_DIAG');
+      runPlot(selSamps, S.activeOp);
       const dt = performance.now() - t0;
       const info = document.getElementById('forc-diag-info');
       if(info){
@@ -9105,6 +9127,7 @@ function forcDiagRecompute(){
             if(ForcDiagState.noiseFloor > 0) bits.push('floor ' + (100*ForcDiagState.noiseFloor).toFixed(0) + '%');
             extra = ` · ${bits.join(' + ')}: ${(100*mk.kept/mk.total).toFixed(1)}% of cells drawn`;
           }
+          if(Number.isFinite(ForcDiagState.normValue)) extra += ` · ρ/SIRM (SIRM ${ForcDiagState.normValue.toExponential(2)} Am²)`;
           const sc = ForcDiagState.lastScale;
           if(sc) extra += ` · colour ${sc.mode} ${sc.minPct.toFixed(0)}–${sc.maxPct.toFixed(0)}% of peak, ${sc.levels} levels`;
           info.textContent = `${r.forcData.curves.length} curves · ${dt.toFixed(0)}ms` + extra;
