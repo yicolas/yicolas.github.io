@@ -265,7 +265,7 @@ select.ci{width:auto}
     <!-- controls panel: sits above the plot, groups wrap to the width, drag the bottom edge to resize -->
     <div id="ctrl-panel">
       <div id="ctrl-hdr">
-        <span class="ctrl-ttl">controls</span>
+        <span class="ctrl-ttl">controls</span><span style="text-transform:none;letter-spacing:0;opacity:.7">· changes apply immediately</span>
         <span id="ctrl-sub"></span>
         <span style="flex:1"></span>
         <button class="btn xs" onclick="ctrlPanelAuto()" title="Fit panel height to its contents">fit</button>
@@ -276,21 +276,21 @@ select.ci{width:auto}
           <div class="cg">
             <div class="cg-t">FORC processing</div>
             <label title="FORCinel-style smoothing factor: half-width in grid cells of the local quadratic fit.">SF
-              <input type="number" id="forc-sf" min="0" max="10" value="3" class="ci" style="width:42px"></label>
+              <input type="number" id="forc-sf" min="0" max="10" value="3" class="ci" style="width:42px" onchange="forcDiagRecompute()"></label>
             <label>grid
-              <select id="forc-gs" class="ci">
+              <select id="forc-gs" class="ci" onchange="forcDiagRecompute()">
                 <option value="auto" selected>auto (native)</option>
                 <option value="50">50</option>
                 <option value="100">100</option>
                 <option value="150">150</option>
                 <option value="200">200</option>
               </select></label>
-            <button class="btn sm" onclick="forcDiagRecompute()">recompute</button>
+            <button class="btn sm" onclick="forcDiagRecompute()" title="Settings apply automatically; this just re-runs the current one">↻ recompute</button>
           </div>
           <div class="cg">
             <div class="cg-t">display</div>
             <label>colormap
-              <select id="forc-cm" class="ci">
+              <select id="forc-cm" class="ci" onchange="forcDiagRecompute()">
                 <optgroup label="sequential (perceptual)">
                   <option value="inferno_r" selected>inferno_r</option>
                   <option value="inferno">inferno</option>
@@ -314,9 +314,9 @@ select.ci{width:auto}
                 </optgroup>
               </select></label>
             <label title="Hide |rho| below this fraction of the peak. 0 = off.">noise floor
-              <input type="number" id="forc-nf" min="0" max="0.9" step="0.05" value="0" class="ci" style="width:46px"></label>
+              <input type="number" id="forc-nf" min="0" max="0.9" step="0.05" value="0" class="ci" style="width:46px" onchange="forcDiagRecompute()"></label>
             <label title="Draw only cells significant at 3 sigma, where sigma is measured from the signal-free outer quarter of Bc. Drops isolated cells and the Bc boundary stripe. Does not alter the distribution.">
-              <input type="checkbox" id="forc-sig"> significance mask</label>
+              <input type="checkbox" id="forc-sig" onchange="forcDiagRecompute()"> significance mask</label>
             <label title="Divide rho by this sample's SIRM (median of the re-saturation moments; for in-field VSM data the last point of each curve, i.e. an Ms proxy). Units become 1/T², so samples of different mass can share one colour range.">
               <input type="checkbox" id="forc-norm" onchange="forcDiagRecompute()"> normalise by SIRM</label>
           </div>
