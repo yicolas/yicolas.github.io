@@ -128,6 +128,27 @@ body{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
 .foot #lm.err{color:var(--red)}
 .foot #lm.warn{color:var(--amb)}
 
+/* controls panel (above the plot) */
+#ctrl-panel{display:none;flex-direction:column;flex:none;background:var(--bg2);border-bottom:1px solid var(--bdr);min-height:0}
+#ctrl-panel.vis{display:flex}
+#ctrl-hdr{display:flex;align-items:center;gap:8px;padding:3px 10px;font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--bdr);background:var(--bg3)}
+#ctrl-hdr .ctrl-ttl{color:var(--tx2)}
+#ctrl-hdr #ctrl-sub{text-transform:none;letter-spacing:0;opacity:.8}
+#ctrl-body{overflow-y:auto;overflow-x:hidden;padding:6px 10px;font-size:10px;max-height:30vh}
+#ctrl-body.sized{max-height:none;height:var(--ctrl-h,120px)}
+#ctrl-panel.collapsed #ctrl-body,#ctrl-panel.collapsed #ctrl-sp{display:none}
+#ctrl-sp{height:5px;cursor:row-resize;background:var(--bdr);transition:background .15s;flex:none}
+#ctrl-sp:hover,#ctrl-sp.dragging{background:var(--ac)}
+.cgs{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:stretch}
+.cg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:4px 8px;border:1px solid var(--bdr);border-radius:var(--r);background:var(--bg);min-width:0}
+.cg-t{flex-basis:100%;color:var(--tx3);font-size:9px;text-transform:uppercase;letter-spacing:.06em}
+.cg label{display:flex;gap:4px;align-items:center;color:var(--tx2);white-space:nowrap}
+.cg .dash{color:var(--tx3)}
+.cg input[type=checkbox]{margin:0;accent-color:var(--ac)}
+.cg .btn.sm{padding:2px 10px;font-size:10px}
+.cg-info{flex:1 1 220px;color:var(--tx3);align-items:center;background:transparent;border-style:dashed}
+.ci{width:50px;background:var(--bg3);border:1px solid var(--bdr);color:var(--tx);padding:2px 4px;border-radius:3px;font-family:var(--mono);font-size:10px}
+select.ci{width:auto}
 #caption-bar{display:none;background:var(--bg2);border-bottom:1px solid var(--bdr);padding:8px 14px;font-size:11px;line-height:1.5}
 #caption-bar.vis{display:block}
 #caption-bar .cap-title{color:var(--ac);font-weight:500;margin-bottom:3px;font-size:12px}
@@ -241,97 +262,97 @@ body{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
       <div class="cap-axes"></div>
       <div class="cap-interp"></div>
     </div>
-      <div id="forc-controls" style="display:none;padding:6px 10px;background:var(--bg2);border-bottom:1px solid var(--bdr);font-size:10px;gap:10px;align-items:center;flex-wrap:wrap">
-      <span style="color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;font-size:9px">FORC controls</span>
-      <label style="display:flex;gap:4px;align-items:center;color:var(--tx2)">
-        smoothing factor
-        <input type="number" id="forc-sf" min="0" max="10" value="3" style="width:45px;background:var(--bg3);border:1px solid var(--bdr);color:var(--tx);padding:2px 4px;border-radius:3px;font-family:var(--mono);font-size:10px">
-      </label>
-      <label style="display:flex;gap:4px;align-items:center;color:var(--tx2)">
-        grid size
-        <select id="forc-gs" style="background:var(--bg3);border:1px solid var(--bdr);color:var(--tx);padding:2px 4px;border-radius:3px;font-family:var(--mono);font-size:10px">
-          <option value="auto" selected>auto (native)</option>
-          <option value="50">50</option>
-          <option value="100">100</option>
-          <option value="150">150</option>
-          <option value="200">200</option>
-        </select>
-      </label>
-      <label style="display:flex;gap:4px;align-items:center;color:var(--tx2)">
-        colormap
-        <select id="forc-cm" style="background:var(--bg3);border:1px solid var(--bdr);color:var(--tx);padding:2px 4px;border-radius:3px;font-family:var(--mono);font-size:10px">
-          <optgroup label="sequential (perceptual)">
-            <option value="inferno_r" selected>inferno_r</option>
-            <option value="inferno">inferno</option>
-            <option value="viridis">viridis</option>
-            <option value="viridis_r">viridis_r</option>
-            <option value="plasma">plasma</option>
-            <option value="plasma_r">plasma_r</option>
-            <option value="magma">magma</option>
-            <option value="magma_r">magma_r</option>
-            <option value="cividis">cividis</option>
-          </optgroup>
-          <optgroup label="diverging">
-            <option value="RdBu_r">RdBu_r</option>
-            <option value="seismic">seismic</option>
-            <option value="coolwarm">coolwarm</option>
-          </optgroup>
-          <optgroup label="classic">
-            <option value="hot">hot</option>
-            <option value="jet">jet</option>
-            <option value="turbo">turbo</option>
-          </optgroup>
-        </select>
-      </label>
-      <label style="display:flex;gap:4px;align-items:center;color:var(--tx2)" title="Hide |rho| below this fraction of the peak. 0 = off.">
-        noise floor
-        <input type="number" id="forc-nf" min="0" max="0.9" step="0.05" value="0" style="width:50px;background:var(--bg3);border:1px solid var(--bdr);color:var(--tx);padding:2px 4px;border-radius:3px;font-family:var(--mono);font-size:10px">
-      </label>
-      <label style="display:flex;gap:4px;align-items:center;color:var(--tx2)" title="Draw only cells significant at 3 sigma, where sigma is measured from the signal-free outer quarter of Bc. Drops isolated cells and the Bc boundary stripe. Does not alter the distribution.">
-        <input type="checkbox" id="forc-sig" style="margin:0">
-        significance mask
-      </label>
-      <label style="display:flex;gap:4px;align-items:center;color:var(--tx2)" title="Divide rho by this sample's SIRM (median of the re-saturation moments; for in-field VSM data the last point of each curve, i.e. an Ms proxy). Units become 1/T², so samples of different mass can share one colour range.">
-        <input type="checkbox" id="forc-norm" style="margin:0" onchange="forcDiagRecompute()">
-        normalise by SIRM
-      </label>
-      <span style="color:var(--tx3);border-left:1px solid var(--bdr);padding-left:10px;margin-left:6px;font-size:9px;text-transform:uppercase;letter-spacing:.05em">colour scale</span>
-      <label style="display:flex;gap:4px;align-items:center;color:var(--tx2)" title="How rho maps to colour. linear = as measured. square stretches the top of the range (structure inside the central ridge). sqrt / log stretch the bottom (weak features, tails). Hover always reports the true rho.">
-        mode
-        <select id="forc-zs" style="background:var(--bg3);border:1px solid var(--bdr);color:var(--tx);padding:2px 4px;border-radius:3px;font-family:var(--mono);font-size:10px" onchange="forcDiagRecompute()">
-          <option value="linear" selected>linear</option>
-          <option value="square">square (stretch ridge)</option>
-          <option value="sqrt">sqrt (lift weak)</option>
-          <option value="log">log</option>
-        </select>
-      </label>
-      <label style="display:flex;gap:3px;align-items:center;color:var(--tx2)" title="Colour-bar limits as % of the peak |rho|. Blank = automatic (0.5th / 99.5th percentile). Cells above max saturate at the top colour; cells below min take the bottom colour. Raising min (e.g. 40) spends the whole colormap on the ridge.">
-        min–max %
-        <input type="number" id="forc-zmin" placeholder="auto" step="5" style="width:50px;background:var(--bg3);border:1px solid var(--bdr);color:var(--tx);padding:2px 4px;border-radius:3px;font-family:var(--mono);font-size:10px" onchange="forcDiagRecompute()">
-        <span style="color:var(--tx3)">–</span>
-        <input type="number" id="forc-zmax" placeholder="auto" step="5" style="width:50px;background:var(--bg3);border:1px solid var(--bdr);color:var(--tx);padding:2px 4px;border-radius:3px;font-family:var(--mono);font-size:10px" onchange="forcDiagRecompute()">
-      </label>
-      <label style="display:flex;gap:4px;align-items:center;color:var(--tx2)" title="Number of filled contour bands between min and max.">
-        levels
-        <input type="number" id="forc-nl" min="4" max="80" step="1" value="20" style="width:42px;background:var(--bg3);border:1px solid var(--bdr);color:var(--tx);padding:2px 4px;border-radius:3px;font-family:var(--mono);font-size:10px" onchange="forcDiagRecompute()">
-      </label>
-      <button class="btn sm" onclick="forcDiagRecompute()" style="padding:2px 10px;font-size:10px">recompute</button>
-      <span style="color:var(--tx3);border-left:1px solid var(--bdr);padding-left:10px;margin-left:6px;font-size:9px;text-transform:uppercase;letter-spacing:.05em">axis limits (mT)</span>
-      <label style="display:flex;gap:3px;align-items:center;color:var(--tx2)">
-        B<sub>c</sub>
-        <input type="number" id="forc-bc-min" placeholder="min" step="5" style="width:50px;background:var(--bg3);border:1px solid var(--bdr);color:var(--tx);padding:2px 4px;border-radius:3px;font-family:var(--mono);font-size:10px" onchange="forcApplyAxisLimits()">
-        <span style="color:var(--tx3)">–</span>
-        <input type="number" id="forc-bc-max" placeholder="max" step="5" style="width:50px;background:var(--bg3);border:1px solid var(--bdr);color:var(--tx);padding:2px 4px;border-radius:3px;font-family:var(--mono);font-size:10px" onchange="forcApplyAxisLimits()">
-      </label>
-      <label style="display:flex;gap:3px;align-items:center;color:var(--tx2)">
-        B<sub>u</sub>
-        <input type="number" id="forc-bu-min" placeholder="min" step="5" style="width:50px;background:var(--bg3);border:1px solid var(--bdr);color:var(--tx);padding:2px 4px;border-radius:3px;font-family:var(--mono);font-size:10px" onchange="forcApplyAxisLimits()">
-        <span style="color:var(--tx3)">–</span>
-        <input type="number" id="forc-bu-max" placeholder="max" step="5" style="width:50px;background:var(--bg3);border:1px solid var(--bdr);color:var(--tx);padding:2px 4px;border-radius:3px;font-family:var(--mono);font-size:10px" onchange="forcApplyAxisLimits()">
-      </label>
-      <button class="btn sm" onclick="forcAutoZoom()" style="padding:2px 10px;font-size:10px" title="Zoom to region where |ρ| > 5% of peak">auto-zoom</button>
-      <button class="btn sm" onclick="forcResetZoom()" style="padding:2px 10px;font-size:10px" title="Show full measurement range">reset</button>
-      <span id="forc-diag-info" style="color:var(--tx3);margin-left:auto"></span>
+    <!-- controls panel: sits above the plot, groups wrap to the width, drag the bottom edge to resize -->
+    <div id="ctrl-panel">
+      <div id="ctrl-hdr">
+        <span class="ctrl-ttl">controls</span>
+        <span id="ctrl-sub"></span>
+        <span style="flex:1"></span>
+        <button class="btn xs" onclick="ctrlPanelAuto()" title="Fit panel height to its contents">fit</button>
+        <button class="btn xs" id="ctrl-tgl" onclick="toggleCtrlPanel()" title="Collapse / expand the controls panel">▴ hide</button>
+      </div>
+      <div id="ctrl-body">
+        <div id="forc-controls" class="cgs" style="display:none">
+          <div class="cg">
+            <div class="cg-t">FORC processing</div>
+            <label title="FORCinel-style smoothing factor: half-width in grid cells of the local quadratic fit.">SF
+              <input type="number" id="forc-sf" min="0" max="10" value="3" class="ci" style="width:42px"></label>
+            <label>grid
+              <select id="forc-gs" class="ci">
+                <option value="auto" selected>auto (native)</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="150">150</option>
+                <option value="200">200</option>
+              </select></label>
+            <button class="btn sm" onclick="forcDiagRecompute()">recompute</button>
+          </div>
+          <div class="cg">
+            <div class="cg-t">display</div>
+            <label>colormap
+              <select id="forc-cm" class="ci">
+                <optgroup label="sequential (perceptual)">
+                  <option value="inferno_r" selected>inferno_r</option>
+                  <option value="inferno">inferno</option>
+                  <option value="viridis">viridis</option>
+                  <option value="viridis_r">viridis_r</option>
+                  <option value="plasma">plasma</option>
+                  <option value="plasma_r">plasma_r</option>
+                  <option value="magma">magma</option>
+                  <option value="magma_r">magma_r</option>
+                  <option value="cividis">cividis</option>
+                </optgroup>
+                <optgroup label="diverging">
+                  <option value="RdBu_r">RdBu_r</option>
+                  <option value="seismic">seismic</option>
+                  <option value="coolwarm">coolwarm</option>
+                </optgroup>
+                <optgroup label="classic">
+                  <option value="hot">hot</option>
+                  <option value="jet">jet</option>
+                  <option value="turbo">turbo</option>
+                </optgroup>
+              </select></label>
+            <label title="Hide |rho| below this fraction of the peak. 0 = off.">noise floor
+              <input type="number" id="forc-nf" min="0" max="0.9" step="0.05" value="0" class="ci" style="width:46px"></label>
+            <label title="Draw only cells significant at 3 sigma, where sigma is measured from the signal-free outer quarter of Bc. Drops isolated cells and the Bc boundary stripe. Does not alter the distribution.">
+              <input type="checkbox" id="forc-sig"> significance mask</label>
+            <label title="Divide rho by this sample's SIRM (median of the re-saturation moments; for in-field VSM data the last point of each curve, i.e. an Ms proxy). Units become 1/T², so samples of different mass can share one colour range.">
+              <input type="checkbox" id="forc-norm" onchange="forcDiagRecompute()"> normalise by SIRM</label>
+          </div>
+          <div class="cg">
+            <div class="cg-t">colour scale</div>
+            <label title="How rho maps to colour. linear = as measured. square stretches the top of the range (structure inside the central ridge). sqrt / log stretch the bottom (weak features, tails). Hover always reports the true rho.">mode
+              <select id="forc-zs" class="ci" onchange="forcDiagRecompute()">
+                <option value="linear" selected>linear</option>
+                <option value="square">square (stretch ridge)</option>
+                <option value="sqrt">sqrt (lift weak)</option>
+                <option value="log">log</option>
+              </select></label>
+            <label title="Colour-bar limits as % of the peak |rho|. Blank = automatic (0.5th / 99.5th percentile). Cells above max saturate at the top colour; cells below min take the bottom colour. Raising min (e.g. 40) spends the whole colormap on the ridge.">min–max %
+              <input type="number" id="forc-zmin" placeholder="auto" step="5" class="ci" onchange="forcDiagRecompute()">
+              <span class="dash">–</span>
+              <input type="number" id="forc-zmax" placeholder="auto" step="5" class="ci" onchange="forcDiagRecompute()"></label>
+            <label title="Number of filled contour bands between min and max.">levels
+              <input type="number" id="forc-nl" min="4" max="80" step="1" value="20" class="ci" style="width:42px" onchange="forcDiagRecompute()"></label>
+          </div>
+          <div class="cg">
+            <div class="cg-t">axis limits (mT)</div>
+            <label>B<sub>c</sub>
+              <input type="number" id="forc-bc-min" placeholder="min" step="5" class="ci" onchange="forcApplyAxisLimits()">
+              <span class="dash">–</span>
+              <input type="number" id="forc-bc-max" placeholder="max" step="5" class="ci" onchange="forcApplyAxisLimits()"></label>
+            <label>B<sub>u</sub>
+              <input type="number" id="forc-bu-min" placeholder="min" step="5" class="ci" onchange="forcApplyAxisLimits()">
+              <span class="dash">–</span>
+              <input type="number" id="forc-bu-max" placeholder="max" step="5" class="ci" onchange="forcApplyAxisLimits()"></label>
+            <button class="btn sm" onclick="forcAutoZoom()" title="Zoom to region where |ρ| > 5% of peak">auto-zoom</button>
+            <button class="btn sm" onclick="forcResetZoom()" title="Show full measurement range">reset</button>
+          </div>
+          <div class="cg cg-info"><span id="forc-diag-info"></span></div>
+        </div>
+      </div>
+      <div id="ctrl-sp" title="Drag to resize the controls panel · double-click to fit"></div>
     </div>
     <div id="parea">
     <div id="plotly-div"></div>
@@ -7815,9 +7836,8 @@ function emptyDataMsg(op){
 
 function runPlot(samples, op){
   hideAll();
-  // Show FORC controls only on FORC_DIAG
-  const forcCtrl = document.getElementById('forc-controls');
-  if(forcCtrl) forcCtrl.style.display = (op === 'FORC_DIAG' || op === 'FORC_RIDGE') ? 'flex' : 'none';
+  // Controls panel: show the FORC group on the FORC diagram / ridge profile
+  setCtrlGroup('forc-controls', op === 'FORC_DIAG' || op === 'FORC_RIDGE');
   if(op === 'PCA_FITS') renderFitPanel();
   showCaption(op);
   document.getElementById('save-btn').style.display = 'inline-block';
@@ -7913,8 +7933,7 @@ function showStatsSidebar(d){
 
 // ── Stats table ──────────────────────────────────────────────────────────────
 function runStats(samples){
-  const forcCtrl2 = document.getElementById('forc-controls');
-  if(forcCtrl2) forcCtrl2.style.display = 'none';
+  setCtrlGroup('forc-controls', false);
   const rows = rmgStats(samples);
   const C = [
     {k:'sample',l:'Sample',f:v=>v,c:''},
@@ -7981,8 +8000,7 @@ function buildTable(hid, bid, cols, rows){
 
 // ── Dashboard (5 plots + stats) ──────────────────────────────────────────────
 function runDash(samples){
-  const forcCtrl = document.getElementById('forc-controls');
-  if(forcCtrl) forcCtrl.style.display = 'none';
+  setCtrlGroup('forc-controls', false);
   hideAll();
   hideCaption();
   document.getElementById('save-btn').style.display = 'inline-block';
@@ -8322,6 +8340,91 @@ document.addEventListener('keydown', e => {
     closeRunModal();
   }
 });
+
+
+// ── Controls panel (above the plot) ──────────────────────────────────────────
+// Op-specific control groups (<div class="cgs">) live inside #ctrl-body. A group
+// is shown/hidden with setCtrlGroup(); the panel is visible whenever any group
+// is. Groups and the controls inside them are flex-wrap, so a new group or a
+// narrower window re-flows the boxes instead of forcing horizontal scrolling.
+// The panel's height is content-driven (capped at 45 vh) until the user drags
+// the bottom edge; the dragged height persists in localStorage.
+function _ctrlResizePlots(){
+  requestAnimationFrame(() => {
+    const pd = document.getElementById('plotly-div');
+    if(pd && pd.classList.contains('vis')) Plotly.Plots.resize(pd);
+    if(S.dashVis) for(let i=0;i<5;i++){ const c = document.getElementById('d'+i); if(c) Plotly.Plots.resize(c); }
+  });
+}
+function setCtrlGroup(id, visible){
+  const g = document.getElementById(id);
+  if(g) g.style.display = visible ? 'flex' : 'none';
+  updateCtrlPanel();
+}
+function updateCtrlPanel(){
+  const p = document.getElementById('ctrl-panel');
+  if(!p) return;
+  const groups = [...p.querySelectorAll('.cgs')];
+  const shown = groups.filter(g => g.style.display !== 'none');
+  p.classList.toggle('vis', shown.length > 0);
+  const sub = document.getElementById('ctrl-sub');
+  if(sub) sub.textContent = shown.map(g => (g.querySelector('.cg-t') || {}).textContent || g.id).join(' · ').replace(/ processing/,'');
+  _ctrlResizePlots();
+}
+function toggleCtrlPanel(){
+  const p = document.getElementById('ctrl-panel');
+  const b = document.getElementById('ctrl-tgl');
+  const col = p.classList.toggle('collapsed');
+  if(b) b.textContent = col ? '▾ show' : '▴ hide';
+  try{ localStorage.setItem('pyr-ctrl-collapsed', col ? '1' : '0'); }catch(e){}
+  _ctrlResizePlots();
+}
+function ctrlPanelAuto(){
+  const body = document.getElementById('ctrl-body');
+  if(!body) return;
+  body.classList.remove('sized');
+  body.style.removeProperty('--ctrl-h');
+  try{ localStorage.removeItem('pyr-ctrl-h'); }catch(e){}
+  _ctrlResizePlots();
+}
+(function(){
+  const sp = document.getElementById('ctrl-sp'), body = document.getElementById('ctrl-body');
+  if(!sp || !body) return;
+  try{
+    const h = parseInt(localStorage.getItem('pyr-ctrl-h'));
+    if(Number.isFinite(h) && h > 24){ body.classList.add('sized'); body.style.setProperty('--ctrl-h', h + 'px'); }
+    if(localStorage.getItem('pyr-ctrl-collapsed') === '1'){
+      document.getElementById('ctrl-panel').classList.add('collapsed');
+      const b = document.getElementById('ctrl-tgl'); if(b) b.textContent = '▾ show';
+    }
+  }catch(e){}
+  sp.addEventListener('dblclick', ctrlPanelAuto);
+  sp.addEventListener('mousedown', e => {
+    e.preventDefault();
+    const startY = e.clientY, startH = body.getBoundingClientRect().height;
+    const col = document.getElementById('plot-col');
+    const maxH = Math.max(60, (col ? col.getBoundingClientRect().height : window.innerHeight) * 0.7);
+    sp.classList.add('dragging');
+    body.classList.add('sized');
+    function onMove(ev){
+      const h = Math.min(maxH, Math.max(28, startH + (ev.clientY - startY)));
+      body.style.setProperty('--ctrl-h', h + 'px');
+      _ctrlResizePlots();
+    }
+    function onUp(){
+      sp.classList.remove('dragging');
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      try{ localStorage.setItem('pyr-ctrl-h', String(Math.round(body.getBoundingClientRect().height))); }catch(e){}
+      _ctrlResizePlots();
+    }
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  });
+  // re-flow is automatic (flex-wrap); but a content-driven panel changes height when
+  // groups appear, so nudge Plotly whenever the body's size changes.
+  if(window.ResizeObserver){ new ResizeObserver(() => _ctrlResizePlots()).observe(body); }
+})();
 
 // ── Splitters ────────────────────────────────────────────────────────────────
 (function(){
