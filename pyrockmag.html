@@ -241,7 +241,6 @@ body{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
       <div class="cap-axes"></div>
       <div class="cap-interp"></div>
     </div>
-    <div id="parea">
       <div id="forc-controls" style="display:none;padding:6px 10px;background:var(--bg2);border-bottom:1px solid var(--bdr);font-size:10px;gap:10px;align-items:center;flex-wrap:wrap">
       <span style="color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;font-size:9px">FORC controls</span>
       <label style="display:flex;gap:4px;align-items:center;color:var(--tx2)">
@@ -334,6 +333,7 @@ body{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
       <button class="btn sm" onclick="forcResetZoom()" style="padding:2px 10px;font-size:10px" title="Show full measurement range">reset</button>
       <span id="forc-diag-info" style="color:var(--tx3);margin-left:auto"></span>
     </div>
+    <div id="parea">
     <div id="plotly-div"></div>
       <div id="fit-panel" style="display:none;position:absolute;left:0;right:0;bottom:0;z-index:6;max-height:46%;overflow:auto;border-top:1px solid var(--bdr);background:var(--bg2);padding:8px 12px;font-size:11px;font-family:var(--mono)"></div>
       <div id="dash-grid">
