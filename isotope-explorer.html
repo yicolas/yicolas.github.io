@@ -64,6 +64,17 @@ a{color:var(--accent)}
 .gutter:hover::after,.gutter.drag::after,.gutter:focus-visible::after{background:var(--accent)}
 .gutter:hover,.gutter.drag{background:var(--accent-bg)}
 body.resizing{user-select:none;-webkit-user-select:none}body.resizing .plot{pointer-events:none}
+.seg{display:inline-flex;border:1px solid var(--axis);border-radius:6px;overflow:hidden;flex:none}
+.seg label{cursor:pointer}.seg input{position:absolute;opacity:0;width:1px;height:1px}.seg span{display:block;padding:3px 11px;font-size:13px;color:var(--ink2)}
+.seg input:checked+span{background:var(--accent);color:#fff}.seg input:focus-visible+span{outline:2px solid var(--accent);outline-offset:-2px}
+th.grp{text-align:center;border-bottom:1px solid var(--grid);color:var(--ink)}
+dialog{border:1px solid var(--axis);border-radius:10px;padding:18px 20px;width:min(760px,94vw);max-height:92vh;overflow:auto;background:var(--surface);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.22)}
+dialog::backdrop{background:rgba(11,11,11,.35)}
+dialog h2{font:600 19px/1.2 Georgia,"Iowan Old Style",serif;margin:0 0 2px}dialog h3{font:600 13.5px system-ui,sans-serif;margin:14px 0 4px}dialog p{margin:4px 0 10px}
+.maproles{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,1fr);gap:7px 10px;align-items:center}.maproles select{width:100%;min-width:0}
+.maproles label:last-of-type,.maproles select:last-of-type{}
+.mapcats{display:flex;flex-wrap:wrap;gap:4px 16px}.mapprev{overflow:auto;border:1px solid var(--grid);border-radius:6px;padding:0 8px}.mapprev th{position:static}
+@media (max-width:600px){.maproles{grid-template-columns:max-content minmax(0,1fr)}}
 .empty{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);padding:20px}
 
 /* controls */
@@ -123,7 +134,8 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
     <button role="tab" data-tab="clusters"><span class="n">3</span>Clusters</button>
     <button role="tab" data-tab="coef"><span class="n">4</span>What separates clusters</button>
     <button role="tab" data-tab="scaling"><span class="n">5</span>Scaling</button>
-    <button role="tab" data-tab="results"><span class="n">6</span>Results</button>
+    <button role="tab" data-tab="classify"><span class="n">6</span>Classification</button>
+    <button role="tab" data-tab="results"><span class="n">7</span>Results</button>
     <button role="tab" data-tab="methods">Methods</button>
   </nav>
   <div id="status" title="Specimens in the analysis"></div>
@@ -179,12 +191,13 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
 
 <!-- 2 ISOTOPE SPACE -->
 <section class="view" id="v-space" role="tabpanel">
-  <div class="bar"><span class="what"><b>After Fig. 1.</b> Left, the three amino acids together. Right, what Glx and Phe alone can tell you: a linear discriminant analysis predicts a diet for every sample treated as unknown, including all of yours.</span>
+  <div class="bar"><span class="what"><b>After Fig. 1.</b> Left, the three amino acids together. Right, Glx and Phe alone, with a diet predicted for every sample treated as unknown (details on the Classification tab).</span>
+    <label for="groupBy">Group by</label><select id="groupBy" autocomplete="off"></select>
     <label class="chk"><input type="checkbox" id="holdOut" autocomplete="off" checked> Hold out the paper’s seven atypical herbivore taxa</label>
     <label class="chk"><input type="checkbox" id="trainUser" autocomplete="off"> Also train on my samples that have a diet</label></div>
   <div class="panes">
-    <div class="pane"><h3>Glx, Phe and Thr <small>drag to rotate</small></h3><div id="p3d" class="plot"></div><p class="cap">Colour is the cluster (tab 3). Shape is the cluster’s assemblage: circles predators, diamonds omnivores, squares herbivores. <span class="warn" id="n3d" hidden></span></p></div>
-    <div class="pane"><h3>Glx against Phe <small>coloured by diet given</small></h3><div id="pLda" class="plot"></div><p class="cap">Black rings: herbivores the Glx–Phe model calls secondary consumers when they are treated as unknown. <span id="ldaNote"></span></p></div>
+    <div class="pane"><div class="bar"><h3 id="spaceTitle" style="flex:1;margin:2px">Glx, Phe and Thr</h3><span class="seg" role="radiogroup" aria-label="View"><label><input type="radio" name="view3" value="3d" checked autocomplete="off"><span>3D</span></label><label><input type="radio" name="view3" value="tri" autocomplete="off"><span>Triangle</span></label></span></div><div id="p3d" class="plot"></div><p class="cap"><span id="spaceCap"></span> <span class="warn" id="n3d" hidden></span></p></div>
+    <div class="pane"><h3>Glx against Phe</h3><div id="pLda" class="plot"></div><p class="cap">Black rings: herbivores the Glx–Phe model calls secondary consumers when they are treated as unknown. <span id="ldaNote"></span></p></div>
   </div>
 </section>
 
@@ -196,9 +209,9 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
     
     <b id="cluCount"></b>
     <label class="chk"><input type="checkbox" id="split" autocomplete="off"> Split by group</label>
-    <span>Colour by <label class="chk"><input type="radio" name="colorBy" value="diet" checked> diet</label> <label class="chk"><input type="radio" name="colorBy" value="cluster"> cluster</label></span></div>
+    <label for="colorBy">Group by</label><select id="colorBy" autocomplete="off"></select></div>
   <div class="panes">
-    <div class="pane"><h3 id="cluTitle">Offsets</h3><div id="pClu" class="plot"></div><p class="cap">Shape and colour both mark the category. Added samples are the same shape, larger, with a dark outline.</p><p class="cap warn" id="nClu" hidden></p></div>
+    <div class="pane"><h3 id="cluTitle">Offsets</h3><div id="pClu" class="plot"></div><p class="cap">Shape and colour both mark the category. Added samples are the same shape, larger, with a dark outline; they share the legend entry of their category.</p><p class="cap warn" id="nClu" hidden></p></div>
     <div class="pane"><h3>Dendrogram <small>dashed line is the cut</small></h3><div id="pDen" class="plot"></div></div>
   </div>
   <div class="pane scroll under"><div id="cluTable"></div><p class="cap">Clusters are named by the diet of most members and numbered from highest to lowest offset. ◆ marks added samples. Hover the diet bar for counts.</p></div>
@@ -226,11 +239,21 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
   <div class="pane scroll under"><div id="smaTable"></div></div>
 </section>
 
-<!-- 6 RESULTS -->
+<!-- 6 CLASSIFICATION -->
+<section class="view" id="v-classify" role="tabpanel">
+  <div class="bar"><span class="what"><b>How diets are predicted, and how often that works.</b> Left, the model behind the Glx–Phe diet prediction. Right, how often each approach recovers the diet a specimen is known to have: Glx and Phe alone, with Thr added, and from the cluster a specimen falls in.</span></div>
+  <div class="panes">
+    <div class="pane"><h3>The fitted model in Glx–Phe space <small>linear discriminant analysis</small></h3><div id="pFit" class="plot"></div><p class="cap">Each diet is modelled as a bell-shaped cloud around its centre (+), all with the same spread. Shading shows which diet the model predicts at each point; boundaries between shades are straight lines. A sample’s score is its share of the clouds’ heights at that point, so it is always relative to the diets in the model. <span id="fitNote"></span></p></div>
+    <div class="pane"><h3>Stated diet recovered <small>leave-one-out</small></h3><div id="pAcc" class="plot"></div></div>
+  </div>
+  <div class="pane scroll under"><div id="classTable"></div><p class="cap">Score: the model’s relative support for the predicted diet (0 to 1), not a calibrated probability. Cluster probability: from a logistic regression fitted to the cluster labels, as in the paper’s notebook; it measures how cleanly a sample sits on its cluster’s side of straight boundaries. Fit: silhouette, near 1 well inside the cluster, near 0 on a boundary, negative closer to another cluster. ◆ marks added samples.</p></div>
+</section>
+
+<!-- 7 RESULTS -->
 <section class="view" id="v-results" role="tabpanel">
   <div class="bar"><span class="what"><b>Your samples</b> <span id="resCount" class="dim"></span></span>
     <button id="dlRes" class="primary">Per-sample results (CSV)</button><button id="dlStats">Statistics (CSV)</button><button id="dlRef">Tejada data (CSV)</button></div>
-  <div class="pane scroll" style="flex:1 1 0"><div id="resTable"></div><p class="cap">The per-sample download includes the Tejada specimens as well as yours. Each plot can be saved as an SVG from the camera button at its top right.</p></div>
+  <div class="pane scroll" style="flex:1 1 0"><div id="resTable"></div><p class="cap">Model score is the Glx + Phe model’s relative support for the predicted diet, not a calibrated probability; cluster fit is the silhouette. Both are explained on the Classification tab. The per-sample download includes the Tejada specimens as well as yours. Each plot can be saved as an SVG from the camera button at its top right.</p></div>
 </section>
 
 <!-- METHODS -->
@@ -242,17 +265,34 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
       <li><b>No imputation; two amino acids are enough.</b> Missing values are never filled in. A sample with Glx and only one of Phe or Thr is used wherever that pair suffices: the Glx–Phe plot and diet prediction, and clustering on a single offset (the paper ran ΔGlx–Phe alone and ΔGlx–Thr alone at threshold 8). It is left out of the 3D plot and the slope fits.</li>
       <li><b>Offsets.</b> ΔGlx–Phe = δ<sup>15</sup>N<sub>Glx</sub> − δ<sup>15</sup>N<sub>Phe</sub>; ΔGlx–Thr = δ<sup>15</sup>N<sub>Glx</sub> − δ<sup>15</sup>N<sub>Thr</sub>.</li>
       <li><b>Clustering.</b> Agglomerative, Euclidean distance, Ward linkage, cut at a distance threshold, as in the paper’s scikit-learn script. Checked against scikit-learn on the Tejada data: identical partition.</li>
+      <li><b>Uploads and columns.</b> On upload the tool guesses which column is which and asks you to confirm. Category columns you tick (for example Order, diet2, tissue) become choices in the “Group by” menus; grouping only changes colours and shapes, never the clustering. Orders for the built-in specimens were assigned from their families for this tool.</li>
+      <li><b>Triangle view.</b> The Glx–Phe–Thr triangle is the 3D plot seen along the baseline direction: each δ<sup>15</sup>N value minus the mean of the sample’s three values. Those three deviations sum to zero, so they fit a triangular frame exactly and its gridlines are true ‰. In terms of the paper’s offsets, the Glx deviation is (ΔGlx–Phe + ΔGlx–Thr) / 3. It carries the same information as the ΔGlx–Phe against ΔGlx–Thr plot.</li>
+      <li><b>Classification accuracy.</b> Leave-one-out on specimens with a stated diet and all three amino acids: each is predicted by a discriminant analysis fitted to all the others (Glx and Phe, or Glx, Phe and Thr), or by the commonest stated diet among the other members of its cluster. This ignores the “hold out” setting, which affects only the predictions shown for individual samples.</li>
+      <li><b>Cluster probability and fit.</b> The probability is the paper’s notebook method: a multinomial logistic regression (scikit-learn defaults) on the standardized clustering offsets, fitted to the cluster labels; each sample’s value is the probability that model gives its own cluster. Checked against scikit-learn. Fit is the silhouette value on the same offsets.</li>
       <li><b>Discriminant analysis.</b> Linear, on Glx and Phe, priors from class frequencies. The training set here has no sanguivores (none had measured Thr), so probabilities differ from table S2. The paper’s result holds: all 14 herbivores with ΔGlx–Phe above 2.5 ‰ are classified as omnivores.</li>
       <li><b>Cluster coefficients.</b> Multinomial logistic regression with the scikit-learn default penalty, predictors standardized within each of 20 stratified bootstrap replicates.</li>
       <li><b>Slopes.</b> SMA slope, confidence interval and common-slope likelihood-ratio test follow the smatr R package. On the Tejada data this page gives −1.44 and 2.60, the “full-dataset” values of table S6; the main text reports −1.45 and 2.58. The likelihood ratio here (about 17.3) is likewise a little above the main text’s 16.49, which appears to rest on a slightly different version of the secondary-consumer data. The herbivore value of −1.45 (n = 59) is reproduced exactly by leaving out the one <i>Sciurus niger</i>. The two peccaries, listed as mixed feeders but clustered with herbivores, are in neither group, as in the paper’s sample sizes.</li>
       <li><b>Family thinning.</b> Families for the Tejada specimens were assigned from standard mammal taxonomy for this tool; they are not from the supplement, so the thinning intervals differ slightly from table S6.</li>
-      <li><b>Not included.</b> Random-forest feature importance, the foregut/hindgut comparison (fermentation assignments are in Data S1) and analyses of the other nine amino acids.</li>
+      <li><b>Not included.</b> Imputation of missing Thr (the paper’s main analysis imputes it; this tool never does), random-forest feature importance, the foregut/hindgut comparison (fermentation assignments are in Data S1) and analyses of the other nine amino acids.</li>
     </ul>
     <p>Data and methods: J. V. Tejada (2026), <i>Threonine nitrogen isotopes reveal hidden physiological dimensions of mammalian ecology</i>, bioRxiv, <a href="https://www.biorxiv.org/content/10.64898/2026.08.14.744972v1" target="_blank" rel="noopener">doi:10.64898/2026.08.14.744972</a>, supplementary table S4. Please cite the paper when using these comparisons. This page is an independent re-implementation and has not been reviewed by the author.</p>
   </div></div>
 </section>
 
 </main>
+<dialog id="mapDlg" aria-labelledby="mapTitle">
+  <h2 id="mapTitle">Check the columns</h2>
+  <p class="dim" id="mapFile"></p>
+  <p>This is what each column was taken to be. Change any that are wrong before loading.</p>
+  <div class="maproles" id="mapRoles"></div>
+  <h3>Columns to group by</h3>
+  <p class="dim" style="margin:0 0 6px">Category columns found in the file (number of distinct values). Ticked ones appear in the “Group by” menus.</p>
+  <div class="mapcats" id="mapCats"></div>
+  <h3>First rows as they will be read</h3>
+  <div class="mapprev" id="mapPrev"></div>
+  <div id="mapWarn" class="msg" role="status"></div>
+  <div class="row" style="justify-content:flex-end"><button id="mapCancel">Cancel</button><button id="mapOk" class="primary">Use these columns</button></div>
+</dialog>
 </div>
 <script>window.TEJADA_REF=[{"id":"Dasyprocta1","species":"Dasyprocta variegata","family":"Dasyproctidae","diet":"herb","Glx":8.84838678,"Phe":5.51368878,"Thr":0.74272944},{"id":"Dasyprocta3","species":"Dasyprocta variegata","family":"Dasyproctidae","diet":"herb","Glx":10.0510358,"Phe":7.96992538,"Thr":1.56934491},{"id":"Dinomys1","species":"Dinomys branickii","family":"Dinomyidae","diet":"herb","Glx":4.92417074,"Phe":6.00642218,"Thr":-3.1926527},{"id":"Dinomys2","species":"Dinomys branickii","family":"Dinomyidae","diet":"herb","Glx":3.96136363,"Phe":4.16693584,"Thr":-6.5431788},{"id":"manatee1","species":"Trichechus manatus","family":"Trichechidae","diet":"herb","Glx":11.1320274,"Phe":8.23238116,"Thr":3.11505183},{"id":"manatee2","species":"Trichechus manatus","family":"Trichechidae","diet":"herb","Glx":17.3233623,"Phe":16.1719549,"Thr":7.64177468},{"id":"manatee3","species":"Trichechus manatus","family":"Trichechidae","diet":"herb","Glx":12.4229892,"Phe":9.5325958,"Thr":4.49026087},{"id":"Sciurus1","species":"Sciurus spadiceus","family":"Sciuridae","diet":"herb","Glx":11.1395545,"Phe":7.84185759,"Thr":8.00486476},{"id":"Sciurus2","species":"Sciurus spadiceus","family":"Sciuridae","diet":"herb","Glx":10.0194205,"Phe":7.6135599,"Thr":5.86283997},{"id":"capibara1","species":"Hydrochoerus hydrochaeris","family":"Caviidae","diet":"herb","Glx":11.5134226,"Phe":9.06691558,"Thr":-1.4467394},{"id":"capibara2","species":"Hydrochoerus hydrochaeris","family":"Caviidae","diet":"herb","Glx":13.659746,"Phe":9.89413737,"Thr":1.0288421},{"id":"capibara3","species":"Hydrochoerus hydrochaeris","family":"Caviidae","diet":"herb","Glx":9.87322494,"Phe":6.30355346,"Thr":-1.1339632},{"id":"capibara4","species":"Hydrochoerus hydrochaeris","family":"Caviidae","diet":"herb","Glx":10.581458,"Phe":7.16016696,"Thr":-1.8914083},{"id":"Choloepus2","species":"Choloepus hoffmanni","family":"Choloepodidae","diet":"herb","Glx":11.7210401,"Phe":8.07512166,"Thr":-3.1470106},{"id":"Dasyprocta2","species":"Dasyprocta variegata","family":"Dasyproctidae","diet":"herb","Glx":17.272744,"Phe":14.0821146,"Thr":2.19655743},{"id":"Proechimys1","species":"Proechimys brevicauda","family":"Echimyidae","diet":"herb","Glx":11.9462747,"Phe":8.38438607,"Thr":-2.6818964},{"id":"Proechimys2","species":"Proechimys brevicauda","family":"Echimyidae","diet":"herb","Glx":10.6419933,"Phe":7.91588046,"Thr":-4.1457419},{"id":"Proechimys3","species":"Proechimys brevicauda","family":"Echimyidae","diet":"herb","Glx":10.9428827,"Phe":8.04447092,"Thr":-2.4207183},{"id":"red squirrel","species":"Tamiasciurus hudsonicus","family":"Sciuridae","diet":"herb","Glx":9.042026,"Phe":4.53497514,"Thr":-4.0150863},{"id":"spiny rat","species":"Proechimys quadruplicatus","family":"Echimyidae","diet":"herb","Glx":9.6188023,"Phe":6.72815296,"Thr":-4.2988433},{"id":"Aotus","species":"Aotus sp.","family":"Aotidae","diet":"herb","Glx":9.82013072,"Phe":11.3509295,"Thr":-10.10381},{"id":"Aotus_nigriceps","species":"Aotus nigriceps","family":"Aotidae","diet":"herb","Glx":14.7355975,"Phe":16.099182,"Thr":-4.7293984},{"id":"Bradypus","species":"Bradypus variegatus","family":"Bradypodidae","diet":"herb","Glx":10.7660317,"Phe":12.6600043,"Thr":-6.5718786},{"id":"Coendou2","species":"Coendou bicolor","family":"Erethizontidae","diet":"herb","Glx":8.70504542,"Phe":10.1441176,"Thr":-7.5962785},{"id":"koala1","species":"Phascolarctos cinereus","family":"Phascolarctidae","diet":"herb","Glx":8.17063593,"Phe":10.8453457,"Thr":-11.332292},{"id":"koala2","species":"Phascolarctos cinereus","family":"Phascolarctidae","diet":"herb","Glx":6.29203124,"Phe":9.13726331,"Thr":-12.716413},{"id":"koala3","species":"Phascolarctos cinereus","family":"Phascolarctidae","diet":"herb","Glx":8.43801317,"Phe":11.3769871,"Thr":-10.826998},{"id":"koala4","species":"Phascolarctos cinereus","family":"Phascolarctidae","diet":"herb","Glx":7.81703459,"Phe":11.3559798,"Thr":-11.252682},{"id":"koala5","species":"Phascolarctos cinereus","family":"Phascolarctidae","diet":"herb","Glx":9.37790673,"Phe":12.9230213,"Thr":-8.8351667},{"id":"Sheep5","species":"Ovis aries","family":"Bovidae","diet":"herb","Glx":15.7,"Phe":16.2,"Thr":-2.4},{"id":"steenbok1","species":"Raphicerus campestris","family":"Bovidae","diet":"herb","Glx":14.4,"Phe":15,"Thr":-4},{"id":"steenbok2","species":"Raphicerus campestris","family":"Bovidae","diet":"herb","Glx":13.8,"Phe":14.1,"Thr":-3.5},{"id":"Ateles","species":"Ateles sp.","family":"Atelidae","diet":"herb","Glx":7.43897762,"Phe":9.26808296,"Thr":-6.8064497},{"id":"Ateles2","species":"Ateles sp.","family":"Atelidae","diet":"herb","Glx":6.9508181,"Phe":9.7962925,"Thr":-3.0135817},{"id":"Bos","species":"Bos taurus","family":"Bovidae","diet":"herb","Glx":12,"Phe":12.6,"Thr":-2.4},{"id":"Bradypus1","species":"Bradypus variegatus","family":"Bradypodidae","diet":"herb","Glx":14.54,"Phe":14.1,"Thr":-1.03},{"id":"Bradypus2","species":"Bradypus variegatus","family":"Bradypodidae","diet":"herb","Glx":14.61,"Phe":15.34,"Thr":0.28},{"id":"Bradypus3","species":"Bradypus variegatus","family":"Bradypodidae","diet":"herb","Glx":14.0796676,"Phe":12.9478421,"Thr":0.73649726},{"id":"buffalo1","species":"Syncerus caffer","family":"Bovidae","diet":"herb","Glx":8.5,"Phe":8.7,"Thr":-6.6},{"id":"buffalo2","species":"Syncerus caffer","family":"Bovidae","diet":"herb","Glx":3.3,"Phe":7.7,"Thr":-10},{"id":"castor","species":"Castor canadensis","family":"Castoridae","diet":"herb","Glx":6.72771094,"Phe":9.47590287,"Thr":-6.8850178},{"id":"Choloepus","species":"Choloepus hoffmanni","family":"Choloepodidae","diet":"herb","Glx":11.413257,"Phe":10.8237694,"Thr":-5.1230303},{"id":"Choloepus3","species":"Choloepus hoffmanni","family":"Choloepodidae","diet":"herb","Glx":14.1091554,"Phe":13.9866598,"Thr":-0.0983117},{"id":"Choloepus4","species":"Choloepus hoffmanni","family":"Choloepodidae","diet":"herb","Glx":10.5307248,"Phe":8.46244175,"Thr":-5.4647659},{"id":"Choloepus5","species":"Choloepus hoffmanni","family":"Choloepodidae","diet":"herb","Glx":8.9080219,"Phe":8.39281057,"Thr":-5.7608356},{"id":"Coendou1","species":"Coendou sp.","family":"Erethizontidae","diet":"herb","Glx":6.67937747,"Phe":8.12408687,"Thr":-5.6141396},{"id":"Coendou3","species":"Coendou bicolor","family":"Erethizontidae","diet":"herb","Glx":9.35525055,"Phe":11.1446558,"Thr":-5.5401481},{"id":"Coendou4","species":"Coendou bicolor","family":"Erethizontidae","diet":"herb","Glx":10.0864748,"Phe":8.63482017,"Thr":-4.4573782},{"id":"giraffa","species":"Giraffa giraffa","family":"Giraffidae","diet":"herb","Glx":9.99927818,"Phe":9.96828216,"Thr":-2.6600119},{"id":"howler_monkey","species":"Alouatta seniculus","family":"Atelidae","diet":"herb","Glx":8.9515249,"Phe":12.9343302,"Thr":-1.7471388},{"id":"howler_monkey2","species":"Alouatta seniculus","family":"Atelidae","diet":"herb","Glx":9.17309439,"Phe":13.5777868,"Thr":-1.865047},{"id":"howler_monkey3","species":"Alouatta seniculus","family":"Atelidae","diet":"herb","Glx":9.40147813,"Phe":13.3670124,"Thr":-5.16052},{"id":"LA_squirrel","species":"Sciurus niger","family":"Sciuridae","diet":"herb","Glx":9.23507193,"Phe":7.0085105,"Thr":-5.2204255},{"id":"Mazama","species":"Mazama chunyi","family":"Cervidae","diet":"herb","Glx":5.05876116,"Phe":8.21137655,"Thr":-9.7018154},{"id":"myocastor","species":"Myocastor coypus","family":"Echimyidae","diet":"herb","Glx":9.29887414,"Phe":11.8137419,"Thr":-2.9158851},{"id":"pecari1","species":"Pecari tajacu","family":"Tayassuidae","diet":"mixed","Glx":7.84231182,"Phe":6.86047319,"Thr":-4.8263136},{"id":"pecari2","species":"Pecari tajacu","family":"Tayassuidae","diet":"mixed","Glx":10.1825472,"Phe":9.15899834,"Thr":-5.8144372},{"id":"Sheep4","species":"Ovis aries","family":"Bovidae","diet":"herb","Glx":14.7,"Phe":13.4,"Thr":-0.4},{"id":"Sylvilagus","species":"Sylvilagus brasiliensis","family":"Leporidae","diet":"herb","Glx":8.30817546,"Phe":8.87830682,"Thr":-5.2594289},{"id":"Sylvilagus2","species":"Sylvilagus brasiliensis","family":"Leporidae","diet":"herb","Glx":7.02445812,"Phe":7.49494382,"Thr":-6.739952},{"id":"woolly_monkey","species":"Lagothrix lagotricha","family":"Atelidae","diet":"herb","Glx":6.43408871,"Phe":7.62629722,"Thr":-5.4981273},{"id":"woolly_monkey2","species":"Lagothrix lagotricha","family":"Atelidae","diet":"herb","Glx":7.96427216,"Phe":8.83713866,"Thr":-5.7969377},{"id":"elephant-shrew","species":"Elephantulus intufi","family":"Macroscelididae","diet":"insect","Glx":18.5742279,"Phe":13.0994962,"Thr":-11.734701},{"id":"Galictis2","species":"Galictis vittata","family":"Mustelidae","diet":"carn","Glx":16.0404165,"Phe":6.31997964,"Thr":-13.657695},{"id":"Genetta","species":"Genetta genetta","family":"Viverridae","diet":"carn","Glx":20.87,"Phe":10.19,"Thr":-10.05},{"id":"Leopardus1","species":"Leopardus pardalis","family":"Felidae","diet":"carn","Glx":15.3127174,"Phe":8.72943789,"Thr":-17.45428},{"id":"Leopardus2","species":"Leopardus pardalis","family":"Felidae","diet":"carn","Glx":15.848682,"Phe":8.16444961,"Thr":-15.457786},{"id":"Leopardus3","species":"Leopardus pardalis","family":"Felidae","diet":"carn","Glx":14.2965259,"Phe":7.48809087,"Thr":-16.82813},{"id":"Martes","species":"Martes americana","family":"Mustelidae","diet":"mixed","Glx":11.05,"Phe":8.67,"Thr":-19.49},{"id":"Martes (2)","species":"Martes americana","family":"Mustelidae","diet":"mixed","Glx":14.1550673,"Phe":6.85590972,"Thr":-15.875553},{"id":"Myrmecophaga1","species":"Myrmecophaga tridactyla","family":"Myrmecophagidae","diet":"insect","Glx":15.7623467,"Phe":11.6050936,"Thr":-17.570799},{"id":"Myrmecophaga2","species":"Myrmecophaga tridactyla","family":"Myrmecophagidae","diet":"insect","Glx":13.6984687,"Phe":8.84826234,"Thr":-19.222098},{"id":"opossum","species":"Philander opossum","family":"Didelphidae","diet":"carn","Glx":13.7363015,"Phe":7.67474327,"Thr":-17.425678},{"id":"Saimiri2","species":"Saimiri brasiliensis","family":"Cebidae","diet":"mixed","Glx":14.1324599,"Phe":9.58544979,"Thr":-19.470487},{"id":"skunk","species":"Mephitis mephitis","family":"Mephitidae","diet":"mixed","Glx":11.6905045,"Phe":6.92782203,"Thr":-19.868825},{"id":"Urocyon2","species":"Urocyon cinereoargenteus","family":"Canidae","diet":"carn","Glx":14.0876552,"Phe":7.08597505,"Thr":-16.728288},{"id":"9b-armadillo","species":"Dasypus novemcinctus","family":"Dasypodidae","diet":"mixed","Glx":17.613157,"Phe":12.3021284,"Thr":-10.961793},{"id":"Atelerix","species":"Atelerix frontalis","family":"Erinaceidae","diet":"mixed","Glx":13.53,"Phe":7.4,"Thr":-12.98},{"id":"Atelocynus2","species":"Atelocynus sp.","family":"Canidae","diet":"carn","Glx":16.6381565,"Phe":11.2968957,"Thr":-10.018645},{"id":"Atelocynus3","species":"Atelocynus sp.","family":"Canidae","diet":"carn","Glx":15.338922,"Phe":8.05184428,"Thr":-10.726704},{"id":"Chrysocyon1","species":"Chrysocyon jubatus","family":"Canidae","diet":"carn","Glx":13.54,"Phe":6.32,"Thr":-13.07},{"id":"Galictis1","species":"Galictis vittata","family":"Mustelidae","diet":"carn","Glx":18.5715313,"Phe":11.8131903,"Thr":-10.505314},{"id":"HomoC3","species":"Homo sapiens (C3)","family":"Hominidae","diet":"mixed","Glx":12.3,"Phe":7.7,"Thr":-15.1},{"id":"HomoC4","species":"Homo sapiens (C4)","family":"Hominidae","diet":"mixed","Glx":11.1,"Phe":9.9,"Thr":-14.6},{"id":"Hsapiens (omn)","species":"Homo sapiens","family":"Hominidae","diet":"mixed","Glx":14.4526344,"Phe":7.27645083,"Thr":-13.72461},{"id":"muskrat","species":"Ondatra zibethicus","family":"Cricetidae","diet":"mixed","Glx":12.3127195,"Phe":9.03671912,"Thr":-14.456267},{"id":"Nasua","species":"Nasua nasua","family":"Procyonidae","diet":"mixed","Glx":16.09,"Phe":9.11,"Thr":-13.02},{"id":"Philander1","species":"Philander sp.","family":"Didelphidae","diet":"insect","Glx":12.0360289,"Phe":7.21692481,"Thr":-15.271709},{"id":"Philander2","species":"Philander sp.","family":"Didelphidae","diet":"insect","Glx":15.2828394,"Phe":10.6983448,"Thr":-12.23362},{"id":"Saimiri1","species":"Saimiri sp.","family":"Cebidae","diet":"mixed","Glx":13.3755316,"Phe":9.89878155,"Thr":-14.212402},{"id":"Atelocynus1","species":"Atelocynus sp.","family":"Canidae","diet":"carn","Glx":15.2483377,"Phe":10.7148799,"Thr":-9.7911396},{"id":"Chaetophractus","species":"Chaetophractus vellerosus","family":"Chlamyphoridae","diet":"mixed","Glx":10.86,"Phe":4.63,"Thr":-13.26},{"id":"Cyclopes","species":"Cyclopes didactylus","family":"Cyclopedidae","diet":"insect","Glx":12.7744408,"Phe":7.93124428,"Thr":-10.183099},{"id":"Cyclopes2","species":"Cyclopes didactylus","family":"Cyclopedidae","diet":"insect","Glx":13.3523262,"Phe":7.16592024,"Thr":-10.928776},{"id":"Euphractus","species":"Euphractus sexcinctus","family":"Chlamyphoridae","diet":"insect","Glx":15.1182403,"Phe":10.7454607,"Thr":-6.0885121},{"id":"HomoRapa","species":"Homo sapiens (Rapa Nui)","family":"Hominidae","diet":"mixed","Glx":17.76,"Phe":11.69,"Thr":-6.26},{"id":"Hsapiens (vegan)","species":"Homo sapiens","family":"Hominidae","diet":"vegan","Glx":10.7652425,"Phe":4.50115083,"Thr":-9.2054805},{"id":"Hsapiens (vegetar)","species":"Homo sapiens","family":"Hominidae","diet":"vegetarian","Glx":13.4212798,"Phe":7.78895317,"Thr":-8.7269006},{"id":"loris","species":"Nycticebus coucang","family":"Lorisidae","diet":"mixed","Glx":14.7040998,"Phe":10.3130444,"Thr":-8.9259568},{"id":"Priodontes","species":"Priodontes maximus","family":"Chlamyphoridae","diet":"insect","Glx":11.1664076,"Phe":5.09698575,"Thr":-12.877441},{"id":"Rat3","species":"Rattus norvegicus","family":"Muridae","diet":"mixed","Glx":15,"Phe":10.89,"Thr":-4.75},{"id":"Saimiri","species":"Saimiri boliviensis","family":"Cebidae","diet":"mixed","Glx":12.74,"Phe":6.69,"Thr":-11.18},{"id":"Tamandua1","species":"Tamandua sp.","family":"Myrmecophagidae","diet":"insect","Glx":10.6891768,"Phe":4.93842734,"Thr":-10.862639},{"id":"Tamandua2","species":"Tamandua sp.","family":"Myrmecophagidae","diet":"insect","Glx":13.5816632,"Phe":8.66541869,"Thr":-6.7241022},{"id":"tamarin2","species":"Saguinus fuscicollis","family":"Callitrichidae","diet":"mixed","Glx":15.0004008,"Phe":11.6118128,"Thr":-7.1508209},{"id":"Urocyon","species":"Urocyon cinereoargenteus","family":"Canidae","diet":"mixed","Glx":14.12,"Phe":8.54,"Thr":-10.68},{"id":"Cebus1","species":"Cebus apella","family":"Cebidae","diet":"mixed","Glx":10.5268295,"Phe":8.97362165,"Thr":-10.094935},{"id":"Cebus2","species":"Cebus apella","family":"Cebidae","diet":"mixed","Glx":12.036914,"Phe":9.6581053,"Thr":-6.8097024},{"id":"flying-squirrel","species":"Glaucomys sabrinus","family":"Sciuridae","diet":"mixed","Glx":16.2404374,"Phe":10.4494118,"Thr":0.11448482},{"id":"Potos1","species":"Potos flavus","family":"Procyonidae","diet":"mixed","Glx":10.9520924,"Phe":7.85600372,"Thr":-6.4338112},{"id":"Potos2","species":"Potos flavus","family":"Procyonidae","diet":"mixed","Glx":10.7782801,"Phe":9.06441489,"Thr":-7.2300166},{"id":"Rat1","species":"Rattus norvegicus","family":"Muridae","diet":"mixed","Glx":12.17,"Phe":7.19,"Thr":-5.81},{"id":"Rat2","species":"Rattus norvegicus","family":"Muridae","diet":"mixed","Glx":17.54,"Phe":12.99,"Thr":0.19},{"id":"red vole","species":"Myodes gapperi","family":"Cricetidae","diet":"mixed","Glx":10.9154316,"Phe":10.2309146,"Thr":-8.1573392},{"id":"tamarin","species":"Saguinus fuscicollis","family":"Callitrichidae","diet":"mixed","Glx":14.8615587,"Phe":12.7741703,"Thr":-4.1352628},{"id":"killer whale","species":"Orcinus orca","family":"Delphinidae","diet":"marine","Glx":26.19,"Phe":12.28,"Thr":-17.1},{"id":"Lontra","species":"Lontra canadensis","family":"Mustelidae","diet":"fish","Glx":24.914078,"Phe":10.8805459,"Thr":-22.207505},{"id":"Pteronura1","species":"Pteronura brasiliensis","family":"Mustelidae","diet":"fish","Glx":25.170861,"Phe":13.6099793,"Thr":-24.348016},{"id":"Pteronura2","species":"Pteronura brasiliensis","family":"Mustelidae","diet":"fish","Glx":21.272308,"Phe":10.0803657,"Thr":-22.251287},{"id":"seal2","species":"Arctocephalus pusillus","family":"Otariidae","diet":"marine","Glx":25.4,"Phe":10.7,"Thr":-27.1},{"id":"sperm-whale","species":"Physeter macrocephalus","family":"Physeteridae","diet":"marine","Glx":23.3333333,"Phe":7.81666667,"Thr":-34.25},{"id":"weddell_seal","species":"Leptonychotes weddellii","family":"Phocidae","diet":"marine","Glx":21.5,"Phe":5.9,"Thr":-30.65},{"id":"fin whale","species":"Balaenoptera physalus","family":"Balaenopteridae","diet":"marine","Glx":15,"Phe":4.45,"Thr":-22.15},{"id":"HomoHMP","species":"Homo sapiens (high marine protein)","family":"Hominidae","diet":"marine","Glx":19.4,"Phe":7.3,"Thr":-20.6},{"id":"Inia","species":"Inia geoffrensis","family":"Iniidae","diet":"fish","Glx":21.6724776,"Phe":13.930434,"Thr":-18.41},{"id":"seal1","species":"Arctocephalus pusillus","family":"Otariidae","diet":"marine","Glx":22.6,"Phe":11.2,"Thr":-18.1},{"id":"whaleRapaNui","species":"indet. (whale)","family":"","diet":"marine","Glx":14.24,"Phe":0.71,"Thr":-23.31}];</script>
 <script>window.TEJADA_SYN={"full":[{"id":"SYN-H01","species":"Synthetic grazer/browser 1","family":"Synbovidae","diet":"herbivore","Glx":10.17,"Phe":10.63,"Thr":-4.78},{"id":"SYN-H02","species":"Synthetic grazer/browser 2","family":"Synatelidae","diet":"herbivore","Glx":10.06,"Phe":9.72,"Thr":0.6},{"id":"SYN-H03","species":"Synthetic grazer/browser 3","family":"Synleporidae","diet":"herbivore","Glx":12.11,"Phe":12.94,"Thr":-1.69},{"id":"SYN-H04","species":"Synthetic grazer/browser 4","family":"Syncervidae","diet":"herbivore","Glx":6.82,"Phe":6.5,"Thr":-6.51},{"id":"SYN-H05","species":"Synthetic grazer/browser 5","family":"Synequidae","diet":"herbivore","Glx":6.97,"Phe":7.44,"Thr":-10.39},{"id":"SYN-H06","species":"Synthetic grazer/browser 1","family":"Synbovidae","diet":"herbivore","Glx":8.86,"Phe":9.14,"Thr":-6.16},{"id":"SYN-H07","species":"Synthetic grazer/browser 2","family":"Synatelidae","diet":"herbivore","Glx":11.11,"Phe":12.34,"Thr":-3.3},{"id":"SYN-H08","species":"Synthetic grazer/browser 3","family":"Synleporidae","diet":"herbivore","Glx":9.89,"Phe":8.96,"Thr":-3.54},{"id":"SYN-R01","species":"Synthetic cecotroph 1","family":"Syncaviidae","diet":"herbivore","Glx":14.74,"Phe":12.38,"Thr":1.22},{"id":"SYN-R02","species":"Synthetic cecotroph 2","family":"Synsciuridae","diet":"herbivore","Glx":10.71,"Phe":9.22,"Thr":-4.12},{"id":"SYN-R03","species":"Synthetic cecotroph 1","family":"Syncaviidae","diet":"herbivore","Glx":8.42,"Phe":6.24,"Thr":-2.28},{"id":"SYN-R04","species":"Synthetic cecotroph 2","family":"Synsciuridae","diet":"herbivore","Glx":9.32,"Phe":5.54,"Thr":-4.23},{"id":"SYN-O01","species":"Synthetic omnivore 1","family":"Synprocyonidae","diet":"omnivore","Glx":15.15,"Phe":11,"Thr":-7.06},{"id":"SYN-O02","species":"Synthetic omnivore 2","family":"Synmuridae","diet":"omnivore","Glx":9.32,"Phe":5.9,"Thr":-15.23},{"id":"SYN-O03","species":"Synthetic omnivore 3","family":"Synsuidae","diet":"omnivore","Glx":13.45,"Phe":8.91,"Thr":-11.43},{"id":"SYN-O04","species":"Synthetic omnivore 1","family":"Synprocyonidae","diet":"omnivore","Glx":14.69,"Phe":10.48,"Thr":-7.87},{"id":"SYN-O05","species":"Synthetic omnivore 2","family":"Synmuridae","diet":"omnivore","Glx":17.56,"Phe":13.38,"Thr":-3.84},{"id":"SYN-O06","species":"Synthetic omnivore 3","family":"Synsuidae","diet":"omnivore","Glx":18.53,"Phe":13.92,"Thr":-1.87},{"id":"SYN-I01","species":"Synthetic insectivore 1","family":"Synsoricidae","diet":"insectivore","Glx":16.23,"Phe":11.33,"Thr":-8.86},{"id":"SYN-I02","species":"Synthetic insectivore 2","family":"Syntalpidae","diet":"insectivore","Glx":13.54,"Phe":9.19,"Thr":-9.71},{"id":"SYN-I03","species":"Synthetic insectivore 1","family":"Synsoricidae","diet":"insectivore","Glx":17.24,"Phe":13.51,"Thr":-9.26},{"id":"SYN-I04","species":"Synthetic insectivore 2","family":"Syntalpidae","diet":"insectivore","Glx":11.98,"Phe":5.22,"Thr":-15.98},{"id":"SYN-C01","species":"Synthetic carnivore 1","family":"Synfelidae","diet":"carnivore","Glx":19.41,"Phe":11.84,"Thr":-12.32},{"id":"SYN-C02","species":"Synthetic carnivore 2","family":"Syncanidae","diet":"carnivore","Glx":16.45,"Phe":10.1,"Thr":-16.14},{"id":"SYN-C03","species":"Synthetic carnivore 3","family":"Synmustelidae","diet":"carnivore","Glx":19.52,"Phe":11.14,"Thr":-12.08},{"id":"SYN-C04","species":"Synthetic carnivore 1","family":"Synfelidae","diet":"carnivore","Glx":13.44,"Phe":6.41,"Thr":-20.47},{"id":"SYN-C05","species":"Synthetic carnivore 2","family":"Syncanidae","diet":"carnivore","Glx":16.71,"Phe":10.76,"Thr":-12.99},{"id":"SYN-M01","species":"Synthetic marine predator 1","family":"Synphocidae","diet":"marine","Glx":27.33,"Phe":12.58,"Thr":-22.57},{"id":"SYN-M02","species":"Synthetic marine predator 2","family":"Syndelphinidae","diet":"marine","Glx":18.92,"Phe":6.03,"Thr":-24.67},{"id":"SYN-M03","species":"Synthetic marine predator 1","family":"Synphocidae","diet":"marine","Glx":20.71,"Phe":6.17,"Thr":-29.57},{"id":"SYN-M04","species":"Synthetic marine predator 2","family":"Syndelphinidae","diet":"marine","Glx":24.71,"Phe":12.61,"Thr":-17.01},{"id":"SYN-U01","species":"Synthetic unknown 1","family":"Synincertae","diet":"","Glx":14.93,"Phe":9.61,"Thr":7.24},{"id":"SYN-U02","species":"Synthetic unknown 1","family":"Synincertae","diet":"","Glx":15.99,"Phe":9.3,"Thr":-9.22},{"id":"SYN-U03","species":"Synthetic unknown 1","family":"Synincertae","diet":"","Glx":16.17,"Phe":9.75,"Thr":11.81}],"gp":[{"id":"SYN-H01","species":"Synthetic grazer/browser 1","family":"Synbovidae","diet":"herbivore","Glx":10.17,"Phe":10.63,"Thr":null},{"id":"SYN-H02","species":"Synthetic grazer/browser 2","family":"Synatelidae","diet":"herbivore","Glx":10.06,"Phe":9.72,"Thr":null},{"id":"SYN-H03","species":"Synthetic grazer/browser 3","family":"Synleporidae","diet":"herbivore","Glx":12.11,"Phe":12.94,"Thr":null},{"id":"SYN-H04","species":"Synthetic grazer/browser 4","family":"Syncervidae","diet":"herbivore","Glx":6.82,"Phe":6.5,"Thr":null},{"id":"SYN-H05","species":"Synthetic grazer/browser 5","family":"Synequidae","diet":"herbivore","Glx":6.97,"Phe":7.44,"Thr":null},{"id":"SYN-H06","species":"Synthetic grazer/browser 1","family":"Synbovidae","diet":"herbivore","Glx":8.86,"Phe":9.14,"Thr":null},{"id":"SYN-H07","species":"Synthetic grazer/browser 2","family":"Synatelidae","diet":"herbivore","Glx":11.11,"Phe":12.34,"Thr":null},{"id":"SYN-H08","species":"Synthetic grazer/browser 3","family":"Synleporidae","diet":"herbivore","Glx":9.89,"Phe":8.96,"Thr":null},{"id":"SYN-R01","species":"Synthetic cecotroph 1","family":"Syncaviidae","diet":"herbivore","Glx":14.74,"Phe":12.38,"Thr":null},{"id":"SYN-R02","species":"Synthetic cecotroph 2","family":"Synsciuridae","diet":"herbivore","Glx":10.71,"Phe":9.22,"Thr":null},{"id":"SYN-R03","species":"Synthetic cecotroph 1","family":"Syncaviidae","diet":"herbivore","Glx":8.42,"Phe":6.24,"Thr":null},{"id":"SYN-R04","species":"Synthetic cecotroph 2","family":"Synsciuridae","diet":"herbivore","Glx":9.32,"Phe":5.54,"Thr":null},{"id":"SYN-O01","species":"Synthetic omnivore 1","family":"Synprocyonidae","diet":"omnivore","Glx":15.15,"Phe":11,"Thr":null},{"id":"SYN-O02","species":"Synthetic omnivore 2","family":"Synmuridae","diet":"omnivore","Glx":9.32,"Phe":5.9,"Thr":null},{"id":"SYN-O03","species":"Synthetic omnivore 3","family":"Synsuidae","diet":"omnivore","Glx":13.45,"Phe":8.91,"Thr":null},{"id":"SYN-O04","species":"Synthetic omnivore 1","family":"Synprocyonidae","diet":"omnivore","Glx":14.69,"Phe":10.48,"Thr":null},{"id":"SYN-O05","species":"Synthetic omnivore 2","family":"Synmuridae","diet":"omnivore","Glx":17.56,"Phe":13.38,"Thr":null},{"id":"SYN-O06","species":"Synthetic omnivore 3","family":"Synsuidae","diet":"omnivore","Glx":18.53,"Phe":13.92,"Thr":null},{"id":"SYN-I01","species":"Synthetic insectivore 1","family":"Synsoricidae","diet":"insectivore","Glx":16.23,"Phe":11.33,"Thr":null},{"id":"SYN-I02","species":"Synthetic insectivore 2","family":"Syntalpidae","diet":"insectivore","Glx":13.54,"Phe":9.19,"Thr":null},{"id":"SYN-I03","species":"Synthetic insectivore 1","family":"Synsoricidae","diet":"insectivore","Glx":17.24,"Phe":13.51,"Thr":null},{"id":"SYN-I04","species":"Synthetic insectivore 2","family":"Syntalpidae","diet":"insectivore","Glx":11.98,"Phe":5.22,"Thr":null},{"id":"SYN-C01","species":"Synthetic carnivore 1","family":"Synfelidae","diet":"carnivore","Glx":19.41,"Phe":11.84,"Thr":null},{"id":"SYN-C02","species":"Synthetic carnivore 2","family":"Syncanidae","diet":"carnivore","Glx":16.45,"Phe":10.1,"Thr":null},{"id":"SYN-C03","species":"Synthetic carnivore 3","family":"Synmustelidae","diet":"carnivore","Glx":19.52,"Phe":11.14,"Thr":null},{"id":"SYN-C04","species":"Synthetic carnivore 1","family":"Synfelidae","diet":"carnivore","Glx":13.44,"Phe":6.41,"Thr":null},{"id":"SYN-C05","species":"Synthetic carnivore 2","family":"Syncanidae","diet":"carnivore","Glx":16.71,"Phe":10.76,"Thr":null},{"id":"SYN-M01","species":"Synthetic marine predator 1","family":"Synphocidae","diet":"marine","Glx":27.33,"Phe":12.58,"Thr":null},{"id":"SYN-M02","species":"Synthetic marine predator 2","family":"Syndelphinidae","diet":"marine","Glx":18.92,"Phe":6.03,"Thr":null},{"id":"SYN-M03","species":"Synthetic marine predator 1","family":"Synphocidae","diet":"marine","Glx":20.71,"Phe":6.17,"Thr":null},{"id":"SYN-M04","species":"Synthetic marine predator 2","family":"Syndelphinidae","diet":"marine","Glx":24.71,"Phe":12.61,"Thr":null},{"id":"SYN-U01","species":"Synthetic unknown 1","family":"Synincertae","diet":"","Glx":14.93,"Phe":9.61,"Thr":null},{"id":"SYN-U02","species":"Synthetic unknown 1","family":"Synincertae","diet":"","Glx":15.99,"Phe":9.3,"Thr":null},{"id":"SYN-U03","species":"Synthetic unknown 1","family":"Synincertae","diet":"","Glx":16.17,"Phe":9.75,"Thr":null}],"campbell":[{"id":"Artjam-1","species":"Artibeus jamaicensis","family":"Phyllostomidae","diet":"Frugivorous","Glx":11.2,"Phe":12.8,"Thr":null},{"id":"Artjam-2","species":"Artibeus jamaicensis","family":"Phyllostomidae","diet":"Frugivorous","Glx":13.5,"Phe":15.4,"Thr":null},{"id":"Artjam-3","species":"Artibeus jamaicensis","family":"Phyllostomidae","diet":"Frugivorous","Glx":9.1,"Phe":10,"Thr":null},{"id":"Desrot-1","species":"Desmodus rotundus","family":"Phyllostomidae","diet":"Sanguivorous","Glx":16,"Phe":8.2,"Thr":null},{"id":"Desrot-2","species":"Desmodus rotundus","family":"Phyllostomidae","diet":"Sanguivorous","Glx":15.3,"Phe":10.4,"Thr":null},{"id":"Desrot-3","species":"Desmodus rotundus","family":"Phyllostomidae","diet":"Sanguivorous","Glx":17.6,"Phe":10.8,"Thr":null},{"id":"Dipeca-1","species":"Diphylla ecaudata","family":"Phyllostomidae","diet":"Sanguivorous","Glx":15.8,"Phe":11.2,"Thr":null},{"id":"Dipeca-2","species":"Diphylla ecaudata","family":"Phyllostomidae","diet":"Sanguivorous","Glx":15.6,"Phe":9.3,"Thr":null},{"id":"Dipeca-3","species":"Diphylla ecaudata","family":"Phyllostomidae","diet":"Sanguivorous","Glx":20,"Phe":11.6,"Thr":null},{"id":"Glosor-1","species":"Glossophaga soricina","family":"Phyllostomidae","diet":"Frugivorous","Glx":13.6,"Phe":10.2,"Thr":null},{"id":"Glosor-2","species":"Glossophaga soricina","family":"Phyllostomidae","diet":"Frugivorous","Glx":8.3,"Phe":9.4,"Thr":null},{"id":"Glosor-3","species":"Glossophaga soricina","family":"Phyllostomidae","diet":"Frugivorous","Glx":16.4,"Phe":13.5,"Thr":null},{"id":"Lasnoc-1","species":"Lasionycteris noctivagans","family":"Vespertilionidae","diet":"Insectivorous","Glx":13.1,"Phe":9.8,"Thr":null},{"id":"Lasnoc-2","species":"Lasionycteris noctivagans","family":"Vespertilionidae","diet":"Insectivorous","Glx":14.3,"Phe":10.8,"Thr":null},{"id":"Lasnoc-3","species":"Lasionycteris noctivagans","family":"Vespertilionidae","diet":"Insectivorous","Glx":16,"Phe":13.1,"Thr":null},{"id":"Lascin-1","species":"Lasiurus cinereus","family":"Vespertilionidae","diet":"Insectivorous","Glx":16.2,"Phe":12.3,"Thr":null},{"id":"Lascin-2","species":"Lasiurus cinereus","family":"Vespertilionidae","diet":"Insectivorous","Glx":16.8,"Phe":13.3,"Thr":null},{"id":"Lascin-3","species":"Lasiurus cinereus","family":"Vespertilionidae","diet":"Insectivorous","Glx":17.2,"Phe":13.6,"Thr":null},{"id":"Myoviv-1","species":"Myotis vivesi","family":"Vespertilionidae","diet":"Piscivorous","Glx":31.7,"Phe":8,"Thr":null},{"id":"Myoviv-2","species":"Myotis vivesi","family":"Vespertilionidae","diet":"Piscivorous","Glx":29.8,"Phe":5.4,"Thr":null},{"id":"Myoviv-3","species":"Myotis vivesi","family":"Vespertilionidae","diet":"Piscivorous","Glx":23.1,"Phe":0.7,"Thr":null},{"id":"Myoviv-4","species":"Myotis vivesi","family":"Vespertilionidae","diet":"Piscivorous","Glx":31.8,"Phe":10.9,"Thr":null},{"id":"Myoviv-5","species":"Myotis vivesi","family":"Vespertilionidae","diet":"Piscivorous","Glx":33.1,"Phe":9.4,"Thr":null},{"id":"Tracir-1","species":"Trachops cirrhosus","family":"Phyllostomidae","diet":"Carnivorous","Glx":13.7,"Phe":2.3,"Thr":null},{"id":"Tracir-2","species":"Trachops cirrhosus","family":"Phyllostomidae","diet":"Carnivorous","Glx":19.3,"Phe":8.1,"Thr":null},{"id":"Tracir-3","species":"Trachops cirrhosus","family":"Phyllostomidae","diet":"Carnivorous","Glx":17.3,"Phe":7.1,"Thr":null},{"id":"Vamspe-1","species":"Vampyrum spectrum","family":"Phyllostomidae","diet":"Carnivorous","Glx":17.2,"Phe":4.3,"Thr":null},{"id":"Vamspe-2","species":"Vampyrum spectrum","family":"Phyllostomidae","diet":"Carnivorous","Glx":20.9,"Phe":10.1,"Thr":null},{"id":"Vamspe-3","species":"Vampyrum spectrum","family":"Phyllostomidae","diet":"Carnivorous","Glx":18,"Phe":6.5,"Thr":null}],"gt":[{"id":"SYN-H01","species":"Synthetic grazer/browser 1","family":"Synbovidae","diet":"herbivore","Glx":10.17,"Phe":null,"Thr":-4.78},{"id":"SYN-H02","species":"Synthetic grazer/browser 2","family":"Synatelidae","diet":"herbivore","Glx":10.06,"Phe":null,"Thr":0.6},{"id":"SYN-H03","species":"Synthetic grazer/browser 3","family":"Synleporidae","diet":"herbivore","Glx":12.11,"Phe":null,"Thr":-1.69},{"id":"SYN-H04","species":"Synthetic grazer/browser 4","family":"Syncervidae","diet":"herbivore","Glx":6.82,"Phe":null,"Thr":-6.51},{"id":"SYN-H05","species":"Synthetic grazer/browser 5","family":"Synequidae","diet":"herbivore","Glx":6.97,"Phe":null,"Thr":-10.39},{"id":"SYN-H06","species":"Synthetic grazer/browser 1","family":"Synbovidae","diet":"herbivore","Glx":8.86,"Phe":null,"Thr":-6.16},{"id":"SYN-H07","species":"Synthetic grazer/browser 2","family":"Synatelidae","diet":"herbivore","Glx":11.11,"Phe":null,"Thr":-3.3},{"id":"SYN-H08","species":"Synthetic grazer/browser 3","family":"Synleporidae","diet":"herbivore","Glx":9.89,"Phe":null,"Thr":-3.54},{"id":"SYN-R01","species":"Synthetic cecotroph 1","family":"Syncaviidae","diet":"herbivore","Glx":14.74,"Phe":null,"Thr":1.22},{"id":"SYN-R02","species":"Synthetic cecotroph 2","family":"Synsciuridae","diet":"herbivore","Glx":10.71,"Phe":null,"Thr":-4.12},{"id":"SYN-R03","species":"Synthetic cecotroph 1","family":"Syncaviidae","diet":"herbivore","Glx":8.42,"Phe":null,"Thr":-2.28},{"id":"SYN-R04","species":"Synthetic cecotroph 2","family":"Synsciuridae","diet":"herbivore","Glx":9.32,"Phe":null,"Thr":-4.23},{"id":"SYN-O01","species":"Synthetic omnivore 1","family":"Synprocyonidae","diet":"omnivore","Glx":15.15,"Phe":null,"Thr":-7.06},{"id":"SYN-O02","species":"Synthetic omnivore 2","family":"Synmuridae","diet":"omnivore","Glx":9.32,"Phe":null,"Thr":-15.23},{"id":"SYN-O03","species":"Synthetic omnivore 3","family":"Synsuidae","diet":"omnivore","Glx":13.45,"Phe":null,"Thr":-11.43},{"id":"SYN-O04","species":"Synthetic omnivore 1","family":"Synprocyonidae","diet":"omnivore","Glx":14.69,"Phe":null,"Thr":-7.87},{"id":"SYN-O05","species":"Synthetic omnivore 2","family":"Synmuridae","diet":"omnivore","Glx":17.56,"Phe":null,"Thr":-3.84},{"id":"SYN-O06","species":"Synthetic omnivore 3","family":"Synsuidae","diet":"omnivore","Glx":18.53,"Phe":null,"Thr":-1.87},{"id":"SYN-I01","species":"Synthetic insectivore 1","family":"Synsoricidae","diet":"insectivore","Glx":16.23,"Phe":null,"Thr":-8.86},{"id":"SYN-I02","species":"Synthetic insectivore 2","family":"Syntalpidae","diet":"insectivore","Glx":13.54,"Phe":null,"Thr":-9.71},{"id":"SYN-I03","species":"Synthetic insectivore 1","family":"Synsoricidae","diet":"insectivore","Glx":17.24,"Phe":null,"Thr":-9.26},{"id":"SYN-I04","species":"Synthetic insectivore 2","family":"Syntalpidae","diet":"insectivore","Glx":11.98,"Phe":null,"Thr":-15.98},{"id":"SYN-C01","species":"Synthetic carnivore 1","family":"Synfelidae","diet":"carnivore","Glx":19.41,"Phe":null,"Thr":-12.32},{"id":"SYN-C02","species":"Synthetic carnivore 2","family":"Syncanidae","diet":"carnivore","Glx":16.45,"Phe":null,"Thr":-16.14},{"id":"SYN-C03","species":"Synthetic carnivore 3","family":"Synmustelidae","diet":"carnivore","Glx":19.52,"Phe":null,"Thr":-12.08},{"id":"SYN-C04","species":"Synthetic carnivore 1","family":"Synfelidae","diet":"carnivore","Glx":13.44,"Phe":null,"Thr":-20.47},{"id":"SYN-C05","species":"Synthetic carnivore 2","family":"Syncanidae","diet":"carnivore","Glx":16.71,"Phe":null,"Thr":-12.99},{"id":"SYN-M01","species":"Synthetic marine predator 1","family":"Synphocidae","diet":"marine","Glx":27.33,"Phe":null,"Thr":-22.57},{"id":"SYN-M02","species":"Synthetic marine predator 2","family":"Syndelphinidae","diet":"marine","Glx":18.92,"Phe":null,"Thr":-24.67},{"id":"SYN-M03","species":"Synthetic marine predator 1","family":"Synphocidae","diet":"marine","Glx":20.71,"Phe":null,"Thr":-29.57},{"id":"SYN-M04","species":"Synthetic marine predator 2","family":"Syndelphinidae","diet":"marine","Glx":24.71,"Phe":null,"Thr":-17.01},{"id":"SYN-U01","species":"Synthetic unknown 1","family":"Synincertae","diet":"","Glx":14.93,"Phe":null,"Thr":7.24},{"id":"SYN-U02","species":"Synthetic unknown 1","family":"Synincertae","diet":"","Glx":15.99,"Phe":null,"Thr":-9.22},{"id":"SYN-U03","species":"Synthetic unknown 1","family":"Synincertae","diet":"","Glx":16.17,"Phe":null,"Thr":11.81}]};</script>
@@ -398,7 +438,7 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
     X.forEach((r, i) => { const mu = stats[classes.indexOf(y[i])].mu; for (let a = 0; a < d; a++) for (let b = 0; b < d; b++) S[a][b] += (r[a] - mu[a]) * (r[b] - mu[b]); });
     for (let a = 0; a < d; a++) for (let b = 0; b < d; b++) S[a][b] /= n; /* scikit-learn's convention */
     stats.forEach(s => { s.w = solve(S, s.mu); s.c0 = -0.5 * s.mu.reduce((t, m, k) => t + m * s.w[k], 0) + Math.log(s.n / n); });
-    return { classes, stats, n };
+    return { classes, stats, n, S };
   }
   function ldaPredict(model, x) {
     const sc = model.stats.map(s => s.c0 + s.w.reduce((t, w, k) => t + w * x[k], 0)), mx = Math.max(...sc);
@@ -429,7 +469,9 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
       for (let ls = 0; ls < 30; ls++) { const w2 = w.map((v, i) => v - t * step[i]), P2 = probs(w2), L2 = loss(w2, P2); if (L2 <= L + 1e-12) { if (L - L2 < 1e-10) done = true; w = w2; Pm = P2; L = L2; break; } t /= 2; if (ls === 29) done = true; }
       if (done) break;
     }
-    return Array.from({ length: K }, (_, k) => Array.from({ length: d }, (_, j) => w[idx(k, j)]));
+    const out = Array.from({ length: K }, (_, k) => Array.from({ length: d }, (_, j) => w[idx(k, j)]));
+    out.intercept = Array.from({ length: K }, (_, k) => w[idx(k, d)]);
+    return out;
   }
   /* stratified bootstrap of standardized coefficients (resample within each cluster, keep cluster sizes) */
   function bootstrapCoefficients(X, labels, K, reps, seed) {
@@ -491,17 +533,70 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
     row.push(cur); if (row.some(c => c.trim() !== '')) rows.push(row);
     return rows.map(r => r.map(c => c.trim()));
   }
+  /* ---- cluster-label model, as in the paper's notebook: multinomial logistic regression on standardized
+          features, fitted to the cluster labels; returns each sample's probability for every cluster ---- */
+  function clusterProbabilities(X, labels, K) {
+    const d = X[0].length, mu = [], sd = [];
+    for (let j = 0; j < d; j++) { const col = X.map(r => r[j]); mu.push(mean(col)); sd.push(Math.sqrt(variance(col, 0)) || 1); }
+    const Z = X.map(r => r.map((v, j) => (v - mu[j]) / sd[j])), W = multinomialFit(Z, labels, K, 1);
+    const P = Z.map(r => { const s = W.map((w, k) => W.intercept[k] + w.reduce((t, v, j) => t + v * r[j], 0)), m = Math.max(...s), e = s.map(v => Math.exp(v - m)), z = e.reduce((a, b) => a + b, 0); return e.map(v => v / z); });
+    let hit = 0; const pred = P.map((p, i) => { let b = 0; p.forEach((v, k) => { if (v > p[b]) b = k; }); if (b === labels[i]) hit++; return b; });
+    return { P, pred, accuracy: hit / X.length };
+  }
+  /* ---- silhouette of each sample (Euclidean): near 1 well inside its cluster, near 0 on a boundary, negative closer to another cluster ---- */
+  function silhouette(X, labels, K) {
+    const n = X.length, size = new Array(K).fill(0); labels.forEach(l => size[l]++);
+    const dist = (a, b) => { let s = 0; for (let k = 0; k < a.length; k++) { const t = a[k] - b[k]; s += t * t; } return Math.sqrt(s); };
+    return X.map((x, i) => {
+      if (size[labels[i]] < 2 || K < 2) return 0;
+      const sum = new Array(K).fill(0); for (let j = 0; j < n; j++) if (j !== i) sum[labels[j]] += dist(x, X[j]);
+      const a = sum[labels[i]] / (size[labels[i]] - 1); let b = Infinity;
+      for (let k = 0; k < K; k++) if (k !== labels[i] && size[k]) b = Math.min(b, sum[k] / size[k]);
+      return (b - a) / Math.max(a, b);
+    });
+  }
+  /* ---- leave-one-out accuracy of the discriminant analysis: each sample is predicted by a model fitted without it ---- */
+  function ldaLeaveOneOut(X, y) {
+    return X.map((x, i) => { const Xt = X.filter((_, j) => j !== i), yt = y.filter((_, j) => j !== i);
+      if (new Set(yt).size < 2) return null; return ldaPredict(ldaFit(Xt, yt), x).label; });
+  }
+
+  /* ---- column detection: score every header for every role, so odd spreadsheets still get a sensible first guess ---- */
+  const MISSING = /^(|na|n\/a|nan|null|none|-|–|#value!|#div\/0!|#n\/a|#ref!|\?)$/i;
+  const isMissing = s => MISSING.test(String(s === undefined || s === null ? '' : s).trim());
   function detectColumns(header) {
-    const norm = header.map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
-    const aa = { Glx: /glx|glu|glutam/, Phe: /phe/, Thr: /thr/ };
-    const count = h => Object.values(aa).filter(r => r.test(h)).length;
-    const pick = re => { let i = norm.findIndex(h => re.test(h) && count(h) === 1 && !/sd|err|stdev|sem/.test(h.replace(re, ''))); if (i < 0) i = norm.findIndex(h => re.test(h) && count(h) === 1); return i; };
-    const find = (...res) => { for (const re of res) { const i = norm.findIndex(h => re.test(h) && count(h) === 0); if (i >= 0) return i; } return -1; };
-    const m = { Glx: pick(aa.Glx), Phe: pick(aa.Phe), Thr: pick(aa.Thr),
-      species: find(/^scientificname/, /^species$/, /species|scientific|binomial/),
-      diet: find(/^diet$/, /diet|guild|trophic|feeding/), family: find(/^family$/, /family/) };
-    m.id = find(/^(sample)?id$/, /^taxon$/, /^sample/, /^specimen/, /^name$/, /taxon|label|catalog/);
+    const norm = header.map(h => String(h).toLowerCase().replace(/[^a-z0-9]/g, ''));
+    const AA = { Glx: /glx|glu(?!c)|glutam/, Phe: /phe/, Thr: /thr/ }, anyAA = /glx|glu(?!c)|glutam|phe|thr|ala|gly|ser|val|leu|iso|ile|pro|hyp|asx|asp|tyr|lys|arg|met/g;
+    const score = (h, re) => {
+      if (!h || !re.test(h)) return -1;
+      const rest = h.replace(re, '').replace(/d15n|delta15n|15n|permil|air|vsair|mean|avg|value/g, '');
+      let s = 10 - Math.min(6, rest.length);                      /* the barer the name, the better */
+      if ((h.match(anyAA) || []).length > 1) s -= 20;              /* two amino acids in one header is an offset such as D_Glx_Phe */
+      if (/^(sd|se|sem|err|std|stdev|sigma|n)/.test(h) || /(sd|se|sem|err|stdev|sigma)$/.test(rest)) s -= 20;
+      if (/^(d|delta|diff|offset)(?!15n)/.test(h) && rest.length) s -= 6;
+      return s;
+    };
+    const best = re => { let bi = -1, bs = 0; norm.forEach((h, i) => { const s = score(h, re); if (s > bs) { bs = s; bi = i; } }); return bi; };
+    const find = (...res) => { for (const re of res) { const i = norm.findIndex(h => h && re.test(h) && !(h.match(anyAA) || []).length); if (i >= 0) return i; } return -1; };
+    const m = { Glx: best(AA.Glx), Phe: best(AA.Phe), Thr: best(AA.Thr),
+      species: find(/^scientificname$/, /^species$/, /^scientificname/, /species|scientific|binomial/),
+      diet: find(/^diet$/, /^diet1$/, /^diet/, /guild|trophic|feeding/), family: find(/^family$/, /family/) };
+    m.id = find(/^(sample|specimen|internal)?id$/, /^taxon$/, /^sample(name|code|no|number)?$/, /^specimen/, /^name$/, /taxon|label|catalog/);
     return m;
+  }
+  /* which columns hold categories a user might want to group by (Order, diet2, tissue ...) */
+  function categoryColumns(rows, taken) {
+    const header = rows[0], body = rows.slice(1), out = [];
+    header.forEach((h, c) => {
+      if (!String(h).trim() || taken.indexOf(c) >= 0) return;
+      const vals = body.map(r => r[c]).filter(v => !isMissing(v)); if (vals.length < Math.max(2, body.length * 0.2)) return;
+      const numeric = vals.filter(v => isFinite(Number(String(v).replace(',', '.')))).length;
+      if (numeric > vals.length * 0.5) return;
+      const distinct = new Set(vals.map(v => String(v).trim().toLowerCase())).size;
+      if (distinct < 2 || distinct > 40 || (vals.length >= 12 && distinct > vals.length * 0.6)) return;
+      out.push({ index: c, name: String(h).trim(), distinct });
+    });
+    return out;
   }
 
   /* ---- diet vocabulary ---- */
@@ -510,7 +605,7 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
     { key: 'omnivore', label: 'Omnivore', re: /^(omni|mixed|mix$|vegetarian|vegan)/ },
     { key: 'insectivore', label: 'Insectivore', re: /^(insect|myrmec|invert)/ },
     { key: 'carnivore', label: 'Carnivore', re: /^(carn|pred|faun|meat)/ },
-    { key: 'sanguivore', label: 'Sanguivore', re: /^(sang|blood)/ },
+    { key: 'sanguivore', label: 'Sanguivore', re: /^(sang|blood|hemat|haemat)/ },
     { key: 'piscivore', label: 'Piscivore', re: /^(fish|pisc|fw|fresh)/ },
     { key: 'marine', label: 'Marine consumer', re: /^(marin|ocean|cetac)/ },
   ];
@@ -522,7 +617,7 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
   }
   const guildOf = k => k === 'unknown' ? null : (k === 'herbivore' ? 'Herbivore' : 'Secondary consumer');
 
-  root.TJ = { rng, mean, variance, covariance, quantile, median, tQuantile, tCdf, chi2sf, fitLine, commonSlopeTest, ward, cutTree, leafOrder,
+  root.TJ = { rng, mean, variance, covariance, quantile, median, tQuantile, tCdf, chi2sf, fitLine, commonSlopeTest, ward, cutTree, leafOrder, clusterProbabilities, silhouette, ldaLeaveOneOut, categoryColumns, isMissing,
     ldaFit, ldaPredict, multinomialFit, bootstrapCoefficients, pchip, familyThinning, parseDelimited, detectColumns, DIETS, dietKey, guildOf };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
@@ -543,47 +638,85 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
   const CSHAPE = ['circle', 'square', 'diamond', 'triangle-up', 'triangle-down', 'star', 'cross', 'x'];
   const GUILD_COLOR = { 'Herbivore': '#008300', 'Secondary consumer': '#6250d6' };
 
-  const REF = window.TEJADA_REF.map(r => ({ id: r.id, species: r.species, dietRaw: r.diet, family: r.family, Glx: r.Glx, Phe: r.Phe, Thr: r.Thr, src: 'ref',
+  /* orders assigned from the family for the built-in data, so "Group by Order" works without an upload */
+  const ORDER_OF = { Aotidae: 'Primates', Atelidae: 'Primates', Callitrichidae: 'Primates', Cebidae: 'Primates', Hominidae: 'Primates', Lorisidae: 'Primates', Balaenopteridae: 'Cetacea', Delphinidae: 'Cetacea', Iniidae: 'Cetacea', Physeteridae: 'Cetacea',
+    Bovidae: 'Artiodactyla', Cervidae: 'Artiodactyla', Giraffidae: 'Artiodactyla', Tayassuidae: 'Artiodactyla', Bradypodidae: 'Xenarthra', Choloepodidae: 'Xenarthra', Cyclopedidae: 'Xenarthra', Myrmecophagidae: 'Xenarthra', Chlamyphoridae: 'Xenarthra', Dasypodidae: 'Xenarthra',
+    Canidae: 'Carnivora', Felidae: 'Carnivora', Mephitidae: 'Carnivora', Mustelidae: 'Carnivora', Otariidae: 'Carnivora', Phocidae: 'Carnivora', Procyonidae: 'Carnivora', Viverridae: 'Carnivora',
+    Castoridae: 'Rodentia', Caviidae: 'Rodentia', Cricetidae: 'Rodentia', Dasyproctidae: 'Rodentia', Dinomyidae: 'Rodentia', Echimyidae: 'Rodentia', Erethizontidae: 'Rodentia', Muridae: 'Rodentia', Sciuridae: 'Rodentia',
+    Didelphidae: 'Didelphimorphia', Erinaceidae: 'Erinaceomorpha', Leporidae: 'Lagomorpha', Macroscelididae: 'Macroscelidea', Phascolarctidae: 'Diprotodontia', Trichechidae: 'Sirenia', Phyllostomidae: 'Chiroptera', Vespertilionidae: 'Chiroptera' };
+  const builtCats = (r, set) => ({ Order: ORDER_OF[r.family] || (/whale/i.test(r.species + r.id) ? 'Cetacea' : ''), Family: r.family || '', Dataset: set });
+  const REF = window.TEJADA_REF.map(r => ({ id: r.id, species: r.species, dietRaw: r.diet, family: r.family, Glx: r.Glx, Phe: r.Phe, Thr: r.Thr, src: 'ref', cats: builtCats(r, 'Tejada 2026'),
     atypical: ATYPICAL.some(a => r.species.indexOf(a) >= 0), smaSkip: /Pecari/.test(r.species) }));
-  const state = { user: [], includeRef: true, threshold: 18, holdOut: true, trainOnUser: false, exclude: '', colorBy: 'diet', note: '', feats: 'both', split: false };
+  const state = { user: [], includeRef: true, threshold: 18, holdOut: true, trainOnUser: false, exclude: '', colorBy: 'diet', groupBy: 'diet', view3: '3d', note: '', feats: 'both', split: false };
   const FEATS = { both: { label: 'ΔGlx–Phe and ΔGlx–Thr', keys: ['gp', 'gt'], thr: 18 }, gp: { label: 'ΔGlx–Phe only', keys: ['gp'], thr: 8 }, gt: { label: 'ΔGlx–Thr only', keys: ['gt'], thr: 8 } };
   const KEYNAME = { gp: 'ΔGlx–Phe', gt: 'ΔGlx–Thr' }, ok = isFinite;
   const SYN = window.TEJADA_SYN, SYN_ON = { campbell: false, full: false, gp: false, gt: false };
-  const synRows = () => Object.keys(SYN_ON).filter(k => SYN_ON[k]).reduce((a, k) => a.concat(SYN[k].map(r => ({ id: r.id, species: r.species, dietRaw: r.diet, family: r.family, Glx: r.Glx, Phe: r.Phe === null ? NaN : r.Phe, Thr: r.Thr === null ? NaN : r.Thr, src: 'user', syn: k !== 'campbell', set: k }))), []);
+  const synRows = () => Object.keys(SYN_ON).filter(k => SYN_ON[k]).reduce((a, k) => a.concat(SYN[k].map(r => ({ id: r.id, species: r.species, dietRaw: r.diet, family: r.family, Glx: r.Glx, Phe: r.Phe === null ? NaN : r.Phe, Thr: r.Thr === null ? NaN : r.Thr, src: 'user', syn: k !== 'campbell', set: k, cats: builtCats(r, k === 'campbell' ? 'Campbell 2017' : 'Synthetic') }))), []);
   const added = () => synRows().concat(state.user);
   /* cluster on whatever the added samples can support, as the paper did for single-offset analyses */
   const pickFeats = list => { const full = list.filter(o => isFinite(o.Phe) && isFinite(o.Thr)).length, noThr = list.filter(o => !isFinite(o.Thr)).length, noPhe = list.filter(o => !isFinite(o.Phe)).length; return (full || !list.length) ? 'both' : (noThr >= noPhe ? 'gp' : 'gt'); };
   let R = null; /* last results */
 
   /* ---------- reading user data ---------- */
-  function ingest(text, label) {
+  const ROLES = [['id', 'Sample name'], ['species', 'Species'], ['family', 'Family'], ['Glx', 'δ15N Glx (or Glu)'], ['Phe', 'δ15N Phe'], ['Thr', 'δ15N Thr'], ['diet', 'Diet (used for predictions and slope fits)']];
+  let pending = null;
+  function ingest(text, label, opts) {
     const rows = TJ.parseDelimited(text), msg = $('readMsg');
     if (rows.length < 2) { msg.className = 'msg bad'; msg.textContent = 'That file has no data rows. It needs a header row and at least one sample.'; return; }
-    const header = rows[0], m = TJ.detectColumns(header);
-    if (m.Glx < 0 || (m.Phe < 0 && m.Thr < 0)) { msg.className = 'msg bad'; msg.innerHTML = 'This file needs a <b>Glx</b> (or Glu) column and at least one of <b>Phe</b> and <b>Thr</b>, because every analysis here is an offset from Glx. Headers found: ' + esc(header.join(', ')); return; }
-    const l0 = text.split('\n')[0], semi = l0.indexOf('\t') >= 0 || l0.split(';').length > l0.split(',').length; /* comma is not the delimiter, so treat it as a decimal mark */
-    const num = s => { s = (s || '').replace(/−/g, '-').replace(/\s/g, ''); if (semi) s = s.replace(',', '.'); return s === '' ? NaN : Number(s); };
+    const m = TJ.detectColumns(rows[0]), cats = TJ.categoryColumns(rows, [m.id, m.species].filter(i => i >= 0));
+    pending = { rows, text, label };
+    const l0 = text.replace(/^\uFEFF/, '').split('\n')[0]; decimalComma = l0.indexOf('\t') >= 0 || l0.split(';').length > l0.split(',').length; /* comma is not the delimiter, so treat it as a decimal mark */
+    if (opts && opts.auto) return applyMapping(m, cats.map(c => c.index));
+    openMapping(m, cats);
+  }
+  /* the confirmation dialog: what each column was taken to be, editable before anything is loaded */
+  function openMapping(m, cats) {
+    const header = pending.rows[0], opt = sel => '<option value="-1">(none)</option>' + header.map((h, i) => String(h).trim() ? '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(h) + '</option>' : '').join('');
+    $('mapRoles').innerHTML = ROLES.map(r => '<label for="map_' + r[0] + '">' + r[1] + '</label><select id="map_' + r[0] + '" data-role="' + r[0] + '">' + opt(m[r[0]]) + '</select>').join('');
+    $('mapCats').innerHTML = cats.length ? cats.map(c => '<label class="chk"><input type="checkbox" data-cat="' + c.index + '" checked> ' + esc(c.name) + ' <span class="dim">(' + c.distinct + ')</span></label>').join('') : '<span class="dim">No category columns found.</span>';
+    $('mapFile').textContent = (pending.label || 'pasted text') + ': ' + (pending.rows.length - 1) + ' rows, ' + header.filter(h => String(h).trim()).length + ' columns';
+    $('mapRoles').querySelectorAll('select').forEach(el => el.addEventListener('change', mapPreview)); mapPreview();
+    const d = $('mapDlg'); if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  }
+  const mapRead = () => { const m = {}; ROLES.forEach(r => m[r[0]] = +$('map_' + r[0]).value); return m; };
+  function mapPreview() {
+    const m = mapRead(), rows = pending.rows, used = ROLES.filter(r => m[r[0]] >= 0), okCols = m.Glx >= 0 && (m.Phe >= 0 || m.Thr >= 0);
+    const n = rows.slice(1).filter(r => { const g = toNum(r[m.Glx]); return ok(g) && (ok(toNum(r[m.Phe])) || ok(toNum(r[m.Thr]))); }).length;
+    $('mapPrev').innerHTML = '<table><thead><tr>' + used.map(r => '<th>' + r[1].replace(/ \(.*/, '') + '<br><span class="dim">' + esc(rows[0][m[r[0]]]) + '</span></th>').join('') + '</tr></thead><tbody>' +
+      rows.slice(1, 6).map(r => '<tr>' + used.map(u => '<td>' + esc(r[m[u[0]]]) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+    $('mapWarn').textContent = okCols ? (n ? n + ' of ' + (rows.length - 1) + ' rows have Glx with Phe or Thr and will be loaded.' : 'No row has numbers in those columns. Check the choices above.') : 'Choose a Glx column and at least one of Phe and Thr.';
+    $('mapWarn').className = 'msg ' + (okCols && n ? 'ok' : 'bad'); $('mapOk').disabled = !(okCols && n);
+  }
+  let decimalComma = false;
+  const toNum = s => { if (s === undefined || TJ.isMissing(s)) return NaN; s = String(s).replace(/−/g, '-').replace(/\s/g, ''); if (decimalComma) s = s.replace(',', '.'); return Number(s); };
+  function applyMapping(m, catIdx) {
+    const { rows, text, label } = pending, header = rows[0], msg = $('readMsg');
+    const catCols = catIdx.filter(c => c !== m.diet && c !== m.family).map(c => ({ c, name: /^order$/i.test(header[c].trim()) ? 'Order' : header[c].trim() }));
+    const txt = (r, c) => c >= 0 && !TJ.isMissing(r[c]) ? String(r[c]).trim() : '';
     const out = []; let skipped = 0;
     rows.slice(1).forEach((r, i) => {
-      const o = { id: m.id >= 0 && r[m.id] ? r[m.id] : 'sample ' + (i + 1), species: m.species >= 0 ? r[m.species] || '' : '', dietRaw: m.diet >= 0 ? r[m.diet] || '' : '',
-        family: m.family >= 0 ? r[m.family] || '' : '', Glx: num(r[m.Glx]), Phe: m.Phe >= 0 ? num(r[m.Phe]) : NaN, Thr: m.Thr >= 0 ? num(r[m.Thr]) : NaN, src: 'user' };
+      const o = { id: txt(r, m.id) || 'sample ' + (i + 1), species: txt(r, m.species).replace(/_/g, ' '), dietRaw: txt(r, m.diet), family: txt(r, m.family), Glx: toNum(r[m.Glx]), Phe: m.Phe >= 0 ? toNum(r[m.Phe]) : NaN, Thr: m.Thr >= 0 ? toNum(r[m.Thr]) : NaN, src: 'user', cats: { Dataset: 'Your data' } };
+      if (o.family) o.cats.Family = o.family; catCols.forEach(k => { o.cats[k.name] = txt(r, k.c); });
+      if (!o.cats.Order && ORDER_OF[o.family]) o.cats.Order = ORDER_OF[o.family];
       if (ok(o.Glx) && (ok(o.Phe) || ok(o.Thr))) out.push(o); else skipped++;
     });
     if (!out.length) { msg.className = 'msg bad'; msg.textContent = 'No row has a numeric Glx value together with Phe or Thr.'; return; }
     state.user = out;
-    const full = out.filter(o => ok(o.Phe) && ok(o.Thr)).length, noThr = out.filter(o => !ok(o.Thr)).length, noPhe = out.filter(o => !ok(o.Phe)).length;
-    /* pick the clustering that the data can support, as the paper did for single-offset analyses */
+    const noThr = out.filter(o => !ok(o.Thr)).length, noPhe = out.filter(o => !ok(o.Phe)).length;
     let auto = '';
     const want = pickFeats(added());
     if (state.feats !== want) { setFeats(want, true); if (want !== 'both') auto = ' Clustering has been switched to <b>' + FEATS[want].label + '</b> (threshold ' + FEATS[want].thr + ', as in the paper) so your samples are included.'; }
     const unk = out.filter(o => TJ.dietKey(o.dietRaw) === 'unknown').length, pl = n => n > 1 ? 's' : '';
+    const sig = r => [r.Glx, r.Phe, r.Thr].map(v => (+v).toFixed(1)).join('/'), refSig = new Set(REF.map(sig)), dup = state.includeRef ? out.filter(o => ok(o.Thr) && ok(o.Phe) && refSig.has(sig(o))).length : 0;
     msg.className = 'msg ok';
     msg.innerHTML = 'Loaded <b>' + out.length + '</b> sample' + pl(out.length) + (label ? ' from ' + esc(label) : '') + '. Columns used: ' +
       ['Glx', 'Phe', 'Thr', 'id', 'species', 'diet', 'family'].filter(k => m[k] >= 0).map(k => k + ' ← “' + esc(header[m[k]]) + '”').join(', ') + '.' +
+      (catCols.length ? ' Group-by columns: ' + catCols.map(k => esc(k.name)).join(', ') + '.' : '') +
       (noThr ? ' <b>' + noThr + '</b> sample' + pl(noThr) + ' with Glx and Phe but no Thr: shown in the Glx–Phe plot, diet prediction and ΔGlx–Phe clustering; not in the 3D plot or slope fits.' : '') +
       (noPhe ? ' <b>' + noPhe + '</b> sample' + pl(noPhe) + ' with Glx and Thr but no Phe: shown in ΔGlx–Thr clustering only.' : '') + auto +
       (skipped ? ' <b>' + skipped + '</b> row' + pl(skipped) + ' left out for lacking Glx, or both Phe and Thr.' : '') +
-      (unk ? ' ' + unk + ' sample' + (unk > 1 ? 's have' : ' has') + ' no recognised diet, so ' + (unk > 1 ? 'they are' : 'it is') + ' classified and clustered but not used in the slope fits.' : '');
+      (unk ? ' ' + unk + ' sample' + (unk > 1 ? 's have' : ' has') + ' no recognised diet, so ' + (unk > 1 ? 'they are' : 'it is') + ' classified and clustered but not used in the slope fits.' : '') +
+      (dup ? ' <span class="warn"><b>' + dup + '</b> of your samples have the same Glx, Phe and Thr values as built-in Tejada specimens. Hide Julia’s data (button at top right) so they are not counted twice.</span>' : '');
     $('clearBtn').hidden = false; $('goRow').hidden = false; renderViewer('user'); run();
   }
 
@@ -619,6 +752,12 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
         const lab = cRows.map(r => r.cluster.idx);
         try { res.coef = TJ.bootstrapCoefficients(cRows.map(r => keys.map(k => r[k])), lab, sorted.length, 20, 20260814); } catch (e) { res.coef = null; }
       }
+      /* how well each sample sits in its cluster: silhouette, and the notebook's logistic-regression cluster probability */
+      const CX = cRows.map(r => keys.map(k => r[k])), lab = cRows.map(r => r.cluster.idx);
+      TJ.silhouette(CX, lab, sorted.length).forEach((v, i) => { cRows[i].sil = v; });
+      res.silMean = TJ.mean(cRows.map(r => r.sil)); sorted.forEach(c => { c.sil = TJ.mean(c.members.map(r => r.sil)); });
+      if (sorted.length >= 2 && sorted.length <= 20) { try { const cp = TJ.clusterProbabilities(CX, lab, sorted.length); res.cluLR = { accuracy: cp.accuracy };
+        cRows.forEach((r, i) => { r.pclu = cp.P[i][lab[i]]; r.pcluTop = sorted[cp.pred[i]]; }); } catch (e) { res.cluLR = null; } }
     }
 
     /* discriminant analysis on Glx and Phe */
@@ -628,7 +767,12 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
       const model = TJ.ldaFit(train.map(r => [r.Glx, r.Phe]), train.map(r => r.diet)), inTrain = new Set(train);
       rows.forEach(r => { if (!ok(r.Phe)) return; const p = TJ.ldaPredict(model, [r.Glx, r.Phe]); r.lda = p; r.ldaTrain = inTrain.has(r); });
       res.lda = { model, nTrain: train.length, held: rows.filter(r => r.src === 'ref' && r.atypical && state.holdOut) };
+      rows.forEach(r => { if (!r.lda) return; const o = r.lda.post.map((p, i) => i).sort((a, b) => r.lda.post[b] - r.lda.post[a]); r.lda.second = model.classes[o[1]]; r.lda.secondP = r.lda.post[o[1]]; });
+      /* the same model with threonine added */
+      const t3 = train.filter(r => r.full), c3 = new Set(t3.map(r => r.diet));
+      if (c3.size >= 2 && t3.length > c3.size + 3) { const m3 = TJ.ldaFit(t3.map(r => [r.Glx, r.Phe, r.Thr]), t3.map(r => r.diet)); rows.forEach(r => { if (r.full) r.lda3 = TJ.ldaPredict(m3, [r.Glx, r.Phe, r.Thr]); }); res.lda3 = { nTrain: t3.length }; }
     }
+    res.acc = accuracy(rows);
 
     /* scaling relationships */
     const terms = state.exclude.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
@@ -638,6 +782,24 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
     res.test = TJ.commonSlopeTest(res.groups.map(g => g.fit));
     res.thin = TJ.familyThinning(res.groups.map(g => g.pts.map(r => ({ x: r.gp, y: r.gt, family: r.family }))), 1000, 744972);
     return res;
+  }
+
+  /* ---------- how well is the stated diet recovered? leave-one-out, on specimens with a stated diet and all three amino acids ---------- */
+  let accCache = { key: '', loo2: null, loo3: null };
+  function accuracy(rows) {
+    const pool = rows.filter(r => r.full && r.diet !== 'unknown' && !r.syn), diets = [...new Set(pool.map(r => r.diet))];
+    if (pool.length < 12 || diets.length < 2) return null;
+    const key = pool.map(r => r.id + r.diet + r.Glx + r.Phe + r.Thr).join('|');
+    if (accCache.key !== key) accCache = { key, loo2: TJ.ldaLeaveOneOut(pool.map(r => [r.Glx, r.Phe]), pool.map(r => r.diet)), loo3: TJ.ldaLeaveOneOut(pool.map(r => [r.Glx, r.Phe, r.Thr]), pool.map(r => r.diet)) };
+    const overall = {}; pool.forEach(r => overall[r.diet] = (overall[r.diet] || 0) + 1);
+    /* cluster membership: a sample takes the commonest stated diet among the other members of its cluster */
+    const byCluster = pool.map(r => { if (!r.cluster) return null; const cnt = {}; r.cluster.members.forEach(o => { if (o !== r && o.full && o.diet !== 'unknown' && !o.syn) cnt[o.diet] = (cnt[o.diet] || 0) + 1; });
+      const ks = Object.keys(cnt); return ks.length ? ks.sort((a, b) => cnt[b] - cnt[a] || overall[b] - overall[a])[0] : null; });
+    const mk = (name, short, pred) => { const o = { name, short, n: pool.length, exact: 0, guild: 0, by: {} };
+      pool.forEach((r, i) => { const p = pred[i], b = o.by[r.diet] || (o.by[r.diet] = { n: 0, hit: 0 }); b.n++; if (p === r.diet) { o.exact++; b.hit++; } if (p && TJ.guildOf(p) === r.guild) o.guild++; });
+      pool.forEach((r, i) => { r['pred_' + short] = pred[i]; }); return o; };
+    return { n: pool.length, diets: Object.keys(DIET_COLOR).filter(d => diets.indexOf(d) >= 0), counts: overall,
+      methods: [mk('Glx + Phe (discriminant analysis)', 'gp', accCache.loo2), mk('Glx + Phe + Thr (discriminant analysis)', 'gpt', accCache.loo3), mk('Cluster membership (' + FEATS[state.feats].label + ', threshold ' + state.threshold + ')', 'clu', byCluster)] };
   }
 
   /* ---------- plotting helpers ---------- */
@@ -659,13 +821,34 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
     const t = theme(), groups = new Map();
     rows.forEach(r => { const k = keyOf(r) + '|' + r.src; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
     const keys = [...groups.keys()].sort((a, b) => orderOf(groups.get(a)[0]) - orderOf(groups.get(b)[0]) || (a.endsWith('ref') ? -1 : 1));
-    return keys.map(k => { const g = groups.get(k), user = g[0].src === 'user', c = colorOf(g[0]), sym = symOf ? symOf(g[0]) : DIET_SHAPE[g[0].diet], big = /star|cross|x|triangle/.test(sym) ? 1.5 : 0;
-      return { type: 'scatter', mode: 'markers', x: g.map(xf), y: g.map(yf), text: g.map(hover), hovertemplate: '%{text}<extra></extra>', name: nameOf(g[0]) + (user ? ' (added)' : ''), legendgroup: keyOf(g[0]),
-        marker: user ? { symbol: sym, size: 14 + big, color: c, line: { color: t.ink, width: 2 } } : (openOf && openOf(g[0]) ? { symbol: sym + '-open', size: 9 + big, color: c, line: { width: 2 } } : { symbol: sym, size: 9 + big, color: c, opacity: 0.9, line: { color: t.surface, width: 1 } }) }; });
+    const only = R.nRef === 0;   /* nothing but added samples: draw them at normal size */
+    return keys.map(k => { const g = groups.get(k), user = g[0].src === 'user', c = colorOf(g[0]), sym = symOf ? symOf(g[0]) : DIET_SHAPE[g[0].diet], big = /star|cross|x|triangle/.test(sym) ? 1.5 : 0, twin = user && groups.has(keyOf(g[0]) + '|ref');
+      return { type: 'scatter', mode: 'markers', x: g.map(xf), y: g.map(yf), text: g.map(hover), hovertemplate: '%{text}<extra></extra>', name: nameOf(g[0]), legendgroup: keyOf(g[0]), showlegend: !twin,
+        marker: user ? (only ? { symbol: sym, size: 10 + big, color: c, opacity: 0.92, line: { color: t.ink, width: 1 } } : { symbol: sym, size: 14 + big, color: c, line: { color: t.ink, width: 2 } }) : (openOf && openOf(g[0]) ? { symbol: sym + '-open', size: 9 + big, color: c, line: { width: 2 } } : { symbol: sym, size: 9 + big, color: c, opacity: 0.9, line: { color: t.surface, width: 1 } }) }; });
   }
-  const colorKey = () => state.colorBy === 'cluster' && R.clusters
-    ? [r => r.cluster.name, r => r.cluster.color, r => r.cluster.name, r => r.cluster.idx, r => r.cluster.open, r => CSHAPE[r.cluster.idx % CSHAPE.length]]
-    : [r => r.diet, r => DIET_COLOR[r.diet], r => DIET_LABEL[r.diet], r => Object.keys(DIET_COLOR).indexOf(r.diet)];
+  /* what points are coloured and shaped by: stated diet, cluster, or any category column (Order, diet2, tissue ...) */
+  const DIET_ORDER = Object.keys(DIET_COLOR);
+  const dietKeys = val => [r => val(r), r => DIET_COLOR[val(r)], r => DIET_LABEL[val(r)], r => DIET_ORDER.indexOf(val(r)), null, r => DIET_SHAPE[val(r)]];
+  function keyFns(sel) {
+    if (sel === 'cluster' && R.clusters) return [r => r.cluster ? r.cluster.name : 'Not clustered', r => r.cluster ? r.cluster.color : '#898781', r => r.cluster ? r.cluster.name : 'Not clustered', r => r.cluster ? r.cluster.idx : 99, r => r.cluster && r.cluster.open, r => r.cluster ? CSHAPE[r.cluster.idx % CSHAPE.length] : 'x'];
+    if (sel === 'diet' || sel === 'cluster') return dietKeys(r => r.diet);
+    const val = r => (r.cats && r.cats[sel]) || '', count = new Map(); R.rows.forEach(r => { const v = val(r); if (v) count.set(v, (count.get(v) || 0) + 1); });
+    const vals = [...count.keys()], dietLike = vals.length && vals.filter(v => TJ.dietKey(v) !== 'unknown').length >= vals.length * 0.6;
+    if (dietLike) return dietKeys(r => (r.cats && sel in r.cats) ? TJ.dietKey(val(r)) : r.diet);   /* built-in rows have one diet only */                       /* e.g. diet2, diet3: same colours and shapes as the diet */
+    const rank = new Map(vals.sort((a, b) => count.get(b) - count.get(a) || (a < b ? -1 : 1)).map((v, i) => [v, i])), MAXC = 16;
+    const ix = r => { const v = val(r); return !v ? 98 : Math.min(rank.get(v), MAXC); }, nm = r => { const i = ix(r); return i === 98 ? 'Not given' : i === MAXC ? 'Other' : val(r); };
+    return [nm, r => { const i = ix(r); return i >= MAXC ? '#898781' : SLOTS[i % 8]; }, nm, ix, r => ix(r) === MAXC, r => { const i = ix(r); return i === 98 ? 'x' : i === MAXC ? 'circle' : CSHAPE[(i % 8 + Math.floor(i / 8)) % 8]; }];
+  }
+  const colorKey = () => keyFns(state.colorBy);
+  function groupOptions() {
+    const names = new Set(); R.rows.forEach(r => Object.keys(r.cats || {}).forEach(k => { if (r.cats[k]) names.add(k); }));
+    const first = ['Order', 'Family', 'Dataset'], rest = [...names].filter(n => first.indexOf(n) < 0).sort();
+    return [['diet', 'Diet'], ['cluster', 'Cluster']].concat(first.filter(n => names.has(n)).concat(rest).map(n => [n, n]));
+  }
+  function fillGroupMenus() {
+    const opts = groupOptions(), html = opts.map(o => '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>').join('');
+    [['groupBy', 'groupBy'], ['colorBy', 'colorBy']].forEach(p => { const el = $(p[0]); if (!opts.some(o => o[0] === state[p[1]])) state[p[1]] = 'diet'; el.innerHTML = html; el.value = state[p[1]]; });
+  }
   /* samples with only one of the two plotted values are drawn as ticks on the axis they do have */
   function rugs(rows, xOf, yOf, xName, yName) {
     const t = theme(), out = [], both = rows.filter(r => ok(xOf(r)) && ok(yOf(r)));
@@ -680,27 +863,57 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
   let setFeats = () => { };
   function empty(id, text) { const el = $(id); if (window.Plotly) Plotly.purge(el); el.innerHTML = '<div class="empty">' + text + '</div>'; }
   /* horizontal legends sit a fixed pixel distance under the axis title, whatever the pane height */
-  const legY = el => -68 / Math.max(90, el.clientHeight - 130);
-  function plot(id, traces, lay, name) { const el = $(id); if (el.querySelector('.empty')) el.innerHTML = ''; if (!lay.scene && lay.legend) lay.legend = Object.assign({}, lay.legend, { y: legY(el) }); Plotly.react(el, traces, lay, cfg(name)); }
+  function fitLegend(el) {
+    if (!el.layout || el.layout.showlegend === false) return; const lg = el.querySelector('g.legend'); let h = 0; try { h = lg ? lg.getBBox().height : 0; } catch (e) { }
+    const base = el.layout.scene ? 4 : el.layout.ternary ? 34 : 50, want = Math.round(Math.min(h, el.clientHeight * 0.45) + base);
+    if (Math.abs(((el.layout.margin || {}).b || 0) - want) > 3) Plotly.relayout(el, { 'margin.b': want });
+  }
+  function plot(id, traces, lay, name) { const el = $(id); if (el.querySelector('.empty')) el.innerHTML = '';
+    if (lay.legend) lay.legend = Object.assign({}, lay.legend, { yref: 'container', y: 0, yanchor: 'bottom', x: 0, xanchor: 'left' });
+    if (el.layout && el.layout.margin && lay.margin) lay.margin = Object.assign({}, lay.margin, { b: el.layout.margin.b });   /* keep the fitted margin between redraws */
+    const p = Plotly.react(el, traces, lay, cfg(name)); if (p && p.then) p.then(() => fitLegend(el)); }
 
   /* ---------- figures ---------- */
-  function fig3d() {
-    note('n3d', R.miss.full, 'not in the 3D plot (it needs all three amino acids)');
-    if (!R.clusters || !R.rows.some(r => r.full && r.cluster)) return empty('p3d', 'The 3D plot needs samples with Glx, Phe and Thr.');
-    const t = theme(), sym = { Predator: 'circle', Omnivore: 'diamond', Herbivore: 'square', Unassigned: 'cross' }, traces = [];
-    R.clusters.forEach(c => ['ref', 'user'].forEach(src => { const g = c.members.filter(r => r.src === src && r.full); if (!g.length) return;
-      traces.push({ type: 'scatter3d', mode: 'markers', x: g.map(r => r.Phe), y: g.map(r => r.Glx), z: g.map(r => r.Thr), text: g.map(hover), hovertemplate: '%{text}<extra></extra>', name: c.name + (src === 'user' ? ' (added)' : ''), legendgroup: c.name,
-        marker: { symbol: sym[c.group], size: src === 'user' ? 8 : 4.5, color: c.color, opacity: 1, line: { color: src === 'user' ? t.ink : t.surface, width: src === 'user' ? 3 : 0.5 } } }); }));
+  const SYM3D = { circle: 'circle', square: 'square', diamond: 'diamond', 'triangle-up': 'diamond-open', 'triangle-down': 'square-open', star: 'cross', cross: 'circle-open', x: 'x' };
+  const groupedBySrc = (rows, K) => { const g = new Map(); rows.forEach(r => { const k = K[0](r) + '|' + r.src; if (!g.has(k)) g.set(k, []); g.get(k).push(r); });
+    return [...g.values()].sort((a, b) => K[3](a[0]) - K[3](b[0]) || (a[0].src === 'ref' ? -1 : 1)); };
+  function figSpace() {
+    const tri = state.view3 === 'tri', rows = R.rows.filter(r => r.full), K = keyFns(state.groupBy), label = ($('groupBy').selectedOptions[0] || {}).textContent || 'diet';
+    note('n3d', R.miss.full, 'not in this plot (it needs all three amino acids)');
+    $('spaceTitle').innerHTML = tri ? 'Glx, Phe and Thr with the baseline removed <small>triangle</small>' : 'Glx, Phe and Thr <small>drag to rotate</small>';
+    $('spaceCap').innerHTML = (tri ? 'Each sample is plotted by how far each amino acid sits above or below the sample’s own average of the three, in ‰. A point lies toward the corner of the amino acid that is most <sup>15</sup>N-enriched relative to the other two. Raising all three by the same amount (a different baseline) does not move it. Read Glx on the left edge, Thr along the bottom and Phe on the right edge. '
+      : '') + 'Colour and shape: ' + esc(label.toLowerCase()) + '.';
+    if (!rows.length) return empty('p3d', 'This plot needs samples with Glx, Phe and Thr.');
+    return tri ? figTri(rows, K) : fig3d(rows, K);
+  }
+  function fig3d(rows, K) {
+    const t = theme(), has = new Set(rows.filter(r => r.src === 'ref').map(K[0])), traces = groupedBySrc(rows, K).map(g => { const user = g[0].src === 'user';
+      return { type: 'scatter3d', mode: 'markers', x: g.map(r => r.Phe), y: g.map(r => r.Glx), z: g.map(r => r.Thr), text: g.map(hover), hovertemplate: '%{text}<extra></extra>', name: K[2](g[0]), legendgroup: K[0](g[0]), showlegend: !(user && has.has(K[0](g[0]))),
+        marker: { symbol: SYM3D[K[5](g[0])] || 'circle', size: user && R.nRef ? 8 : 4.5, color: K[1](g[0]), opacity: 1, line: { color: user ? t.ink : t.surface, width: user ? 3 : 0.5 } } }; });
     const ax = n => ({ title: { text: n, font: { size: 12, color: t.ink2 } }, gridcolor: t.grid, zerolinecolor: t.axis, backgroundcolor: t.surface, color: t.muted, showbackground: true });
-    plot('p3d', traces, layout({ margin: { l: 0, r: 0, t: 0, b: 0 }, scene: { xaxis: ax('δ15N Phe (‰)'), yaxis: ax('δ15N Glx (‰)'), zaxis: ax('δ15N Thr (‰)'), camera: { eye: { x: 1.95, y: -1.95, z: 0.85 } } }, legend: { orientation: 'h', y: -0.02, itemsizing: 'constant', font: { color: t.ink2, size: 12 } } }), 'fig1A_Glx_Phe_Thr_space');
+    plot('p3d', traces, layout({ margin: { l: 0, r: 0, t: 0, b: 0 }, scene: { xaxis: ax('δ15N Phe (‰)'), yaxis: ax('δ15N Glx (‰)'), zaxis: ax('δ15N Thr (‰)'), camera: { eye: { x: 1.95, y: -1.95, z: 0.85 } } }, legend: { orientation: 'h', itemsizing: 'constant', font: { color: t.ink2, size: 12 } } }), 'fig1A_Glx_Phe_Thr_space');
+  }
+  /* The triangle is the 3D plot seen straight down the baseline direction: each value minus the sample's own mean of the three.
+     The three deviations sum to zero, so they fit a ternary frame exactly and its gridlines can be labelled in true per mil. */
+  function figTri(rows, K) {
+    const t = theme(), OFF = 100, dev = r => { const m = (r.Glx + r.Phe + r.Thr) / 3; return [r.Glx - m, r.Phe - m, r.Thr - m]; };
+    const D = new Map(rows.map(r => [r, dev(r)])), lo = [0, 1, 2].map(k => Math.floor((Math.min(...rows.map(r => D.get(r)[k])) - 1.5) / 5) * 5);
+    const side = -(lo[0] + lo[1] + lo[2]), step = side > 70 ? 10 : 5, sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+    const axis = (k, name) => { const tv = []; for (let v = lo[k]; v < lo[k] + side - 1e-9; v += step) tv.push(v);
+      return { title: { text: name + ' − mean (‰)', font: { size: 12.5, color: t.ink2 } }, min: lo[k] + OFF, tickmode: 'array', tickvals: tv.map(v => v + OFF), ticktext: tv.map(sgn), tickfont: { size: 11, color: t.muted }, gridcolor: t.grid, linecolor: t.axis, ticks: 'outside', ticklen: 4 }; };
+    const has = new Set(rows.filter(r => r.src === 'ref').map(K[0])), traces = groupedBySrc(rows, K).map(g => { const user = g[0].src === 'user' && R.nRef > 0, sym = K[5](g[0]), big = /star|cross|x|triangle/.test(sym) ? 1.5 : 0;
+      return { type: 'scatterternary', mode: 'markers', a: g.map(r => D.get(r)[0] + OFF), c: g.map(r => D.get(r)[1] + OFF), b: g.map(r => D.get(r)[2] + OFF), name: K[2](g[0]), legendgroup: K[0](g[0]), showlegend: !(g[0].src === 'user' && has.has(K[0](g[0]))),
+        text: g.map(r => hover(r) + '<br>relative to its own mean: Glx ' + sgn(+D.get(r)[0].toFixed(1)) + ' · Phe ' + sgn(+D.get(r)[1].toFixed(1)) + ' · Thr ' + sgn(+D.get(r)[2].toFixed(1)) + ' ‰'), hovertemplate: '%{text}<extra></extra>', cliponaxis: false,
+        marker: user ? { symbol: sym, size: 13 + big, color: K[1](g[0]), line: { color: t.ink, width: 2 } } : { symbol: sym + (K[4] && K[4](g[0]) ? '-open' : ''), size: 8.5 + big, color: K[1](g[0]), opacity: 0.9, line: { color: t.surface, width: 1 } } }; });
+    plot('p3d', traces, layout({ margin: { l: 48, r: 48, t: 34, b: 60 }, ternary: { sum: 3 * OFF, bgcolor: t.surface, aaxis: axis(0, 'Glx'), caxis: axis(1, 'Phe'), baxis: axis(2, 'Thr') }, legend: { orientation: 'h', font: { color: t.ink2, size: 12 } } }), 'Glx_Phe_Thr_triangle');
   }
 
   function figLDA() {
     const note = $('ldaNote');
-    const t = theme(), k = [r => r.diet, r => DIET_COLOR[r.diet], r => DIET_LABEL[r.diet], r => Object.keys(DIET_COLOR).indexOf(r.diet)];
+    const t = theme(), k = keyFns(state.groupBy);
     const L = R.rows.filter(r => ok(r.Phe));
     if (!L.length && !R.rows.length) { note.innerHTML = ''; return empty('pLda', 'No data.'); }
-    const traces = scatterTraces(L, r => r.Phe, r => r.Glx, k[0], k[1], k[2], k[3]);
+    const traces = scatterTraces(L, r => r.Phe, r => r.Glx, k[0], k[1], k[2], k[3], k[4], k[5]);
     const flag = L.filter(r => r.lda && !r.ldaTrain && r.diet === 'herbivore' && r.lda.label !== 'herbivore');
     if (flag.length) traces.push({ type: 'scatter', mode: 'markers', x: flag.map(r => r.Phe), y: flag.map(r => r.Glx), hoverinfo: 'skip', name: 'Herbivore classified as a secondary consumer', marker: { symbol: 'circle-open', size: 17, color: t.ink, line: { width: 2 } } });
     if (L.length) { const xs = L.map(r => r.Phe), lo = Math.min(...xs) - 1, hi = Math.max(...xs) + 1;
@@ -716,7 +929,7 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
   function figClusters() {
     note('nClu', R.miss.cluster, state.feats === 'both' ? 'have only one offset: they are ticks on that axis and are not clustered. Use “Cluster on” to cluster them on the offset they have' : 'not in this clustering (missing ' + (state.feats === 'gp' ? 'Phe' : 'Thr') + '); try another “Cluster on” setting');
     if (!R.clusters) { empty('pClu', 'Needs at least two samples with ' + R.keys.map(k => KEYNAME[k]).join(' and ') + '.'); empty('pDen', ''); $('cluTable').innerHTML = ''; $('cluCount').textContent = ''; return; }
-    const lay = layout(), k = colorKey(), one = R.keys.length === 1, showLeg = !(state.colorBy === 'cluster' && R.clusters.length > 8);
+    const lay = layout(), k = colorKey(), one = R.keys.length === 1, showLeg = !(state.colorBy === 'cluster' && R.clusters.length > 8) && !(new Set(R.cRows.map(k[0])).size > 14);
     const GROUPS = ['Predator', 'Omnivore', 'Herbivore', 'Unassigned'].filter(G => R.clusters.some(c => c.group === G)), key = R.keys[0];
     const rnd = TJ.rng(11), jit = new Map(R.cRows.map(r => [r, (rnd() - 0.5) * 0.5]));
     const fname = 'clusters_' + (one ? (key === 'gp' ? 'dGlxPhe' : 'dGlxThr') : 'dGlxPhe_dGlxThr');
@@ -749,14 +962,14 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
     const top = Math.max(state.threshold * 1.6, Math.min(tree.merges[tree.merges.length - 1].h, state.threshold * 4));
     plot('pDen', [{ type: 'scatter', mode: 'lines', x: xs, y: ys, hoverinfo: 'skip', line: { color: t.muted, width: 1 }, showlegend: false },
       { type: 'scatter', mode: 'markers', x: leaves.map((_, i) => i), y: leaves.map(() => 0), text: leaves.map(hover), hovertemplate: '%{text}<extra></extra>', showlegend: false, cliponaxis: false,
-        marker: { size: leaves.map(r => r.src === 'user' ? 12 : 7), symbol: leaves.map(r => state.colorBy === 'cluster' ? CSHAPE[r.cluster.idx % CSHAPE.length] : DIET_SHAPE[r.diet]), color: leaves.map(r => r.cluster.color), line: { color: leaves.map(r => r.src === 'user' ? t.ink : t.surface), width: leaves.map(r => r.src === 'user' ? 1.5 : 0.5) } } }],
+        marker: { size: leaves.map(r => r.src === 'user' ? 12 : 7), symbol: leaves.map(r => k[5] ? k[5](r) : DIET_SHAPE[r.diet]), color: leaves.map(r => r.cluster.color), line: { color: leaves.map(r => r.src === 'user' ? t.ink : t.surface), width: leaves.map(r => r.src === 'user' ? 1.5 : 0.5) } } }],
       layout({ margin: { l: 60, r: 20, t: 10, b: 20 }, xaxis: { visible: false, range: [-1, n] }, yaxis: Object.assign(layout().yaxis, { title: { text: 'Ward linkage distance' }, range: [-top * 0.03, top] }),
         shapes: [{ type: 'line', xref: 'paper', x0: 0, x1: 1, y0: state.threshold, y1: state.threshold, line: { color: t.ink, width: 1.5, dash: 'dash' } }],
         annotations: [{ xref: 'paper', x: 1, y: state.threshold, yanchor: 'bottom', xanchor: 'right', showarrow: false, text: 'threshold ' + state.threshold, font: { color: t.ink2, size: 12 } }] }), 'ward_dendrogram');
-    $('cluCount').textContent = R.clusters.length + ' cluster' + (R.clusters.length > 1 ? 's' : '');
+    $('cluCount').innerHTML = R.clusters.length + ' cluster' + (R.clusters.length > 1 ? 's' : '') + ' <span class="dim" style="font-weight:400" title="Mean silhouette: near 1, samples sit well inside their clusters; near 0, clusters overlap">· mean silhouette ' + fmt(R.silMean) + '</span>';
     const dietBar = c => '<span class="bar">' + Object.keys(DIET_COLOR).filter(d => c.comp[d]).map(d => '<i title="' + DIET_LABEL[d] + ': ' + c.comp[d] + '" style="flex:' + c.comp[d] + ';background:' + DIET_COLOR[d] + '"></i>').join('') + '</span>';
-    $('cluTable').innerHTML = '<table><thead><tr><th>Cluster</th><th class="num">n</th><th class="num">added</th><th class="num">median ΔGlx–Phe</th><th class="num">median ΔGlx–Thr</th><th>Diet mix</th><th>Taxa</th></tr></thead><tbody>' +
-      R.clusters.map(c => '<tr><td class="nw"><span class="sw" style="background:' + c.color + '"></span>' + c.name + '</td><td class="num">' + c.n + '</td><td class="num">' + c.members.filter(r => r.src === 'user').length + '</td><td class="num">' + fmt(c.medGP, 1) + '</td><td class="num">' + fmt(c.medGT, 1) + '</td><td>' + dietBar(c) + '</td><td class="taxa">' +
+    $('cluTable').innerHTML = '<table><thead><tr><th>Cluster</th><th class="num">n</th><th class="num">added</th><th class="num">median ΔGlx–Phe</th><th class="num">median ΔGlx–Thr</th><th class="num" title="Mean silhouette of the cluster’s members">fit</th><th>Diet mix</th><th>Taxa</th></tr></thead><tbody>' +
+      R.clusters.map(c => '<tr><td class="nw"><span class="sw" style="background:' + c.color + '"></span>' + c.name + '</td><td class="num">' + c.n + '</td><td class="num">' + c.members.filter(r => r.src === 'user').length + '</td><td class="num">' + fmt(c.medGP, 1) + '</td><td class="num">' + fmt(c.medGT, 1) + '</td><td class="num">' + fmt(c.sil) + '</td><td>' + dietBar(c) + '</td><td class="taxa">' +
         [...new Set(c.members.map(r => (r.src === 'user' ? '◆ ' : '') + (r.species || r.id)))].map(esc).join(', ') + '</td></tr>').join('') + '</tbody></table>';
   }
 
@@ -812,21 +1025,74 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
     plot('pMed', traces, layout({ xaxis: Object.assign(layout().xaxis, { title: { text: 'median ΔGlx–Phe (‰)' } }), yaxis: Object.assign(layout().yaxis, { title: { text: 'median ΔGlx–Thr (‰)' } }) }), 'fig3B_cluster_medians');
   }
 
+  /* ---------- classification tab ---------- */
+  const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
+  function figFit() {
+    const L = R.rows.filter(r => ok(r.Phe));
+    if (!R.lda || !L.length) { $('fitNote').textContent = ''; return empty('pFit', 'The fitted model needs a training set with at least two diet categories. Show Julia Tejada’s data, or tick “also train on my samples” on the Isotope space tab.'); }
+    const t = theme(), M = R.lda.model, K = M.classes.length, xs = L.map(r => r.Phe), ys = L.map(r => r.Glx), pad = 2;
+    const x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad, N = 120;
+    const gx = Array.from({ length: N }, (_, i) => x0 + (x1 - x0) * i / (N - 1)), gy = Array.from({ length: N }, (_, i) => y0 + (y1 - y0) * i / (N - 1));
+    const z = gy.map(y => gx.map(x => M.classes.indexOf(TJ.ldaPredict(M, [y, x]).label)));
+    const scale = []; M.classes.forEach((c, i) => { scale.push([i / K, tint(DIET_COLOR[c], 0.17)], [(i + 1) / K, tint(DIET_COLOR[c], 0.17)]); });
+    const traces = [{ type: 'heatmap', x: gx, y: gy, z, zmin: -0.5, zmax: K - 0.5, colorscale: scale, showscale: false, hoverinfo: 'skip', zsmooth: false }];
+    /* the bell clouds: one normal distribution per diet, all sharing the same spread; contours holding 50% and 95% of each */
+    const S = M.S, a = S[1][1], b = S[0][1], d = S[0][0], tr = a + d, det = a * d - b * b, l1 = tr / 2 + Math.sqrt(tr * tr / 4 - det), l2 = tr / 2 - Math.sqrt(tr * tr / 4 - det);
+    const v1 = Math.abs(b) > 1e-12 ? [l1 - d, b] : (a >= d ? [1, 0] : [0, 1]), nv = Math.hypot(v1[0], v1[1]), e1 = [v1[0] / nv, v1[1] / nv], e2 = [-e1[1], e1[0]];   /* axes in (Phe, Glx) */
+    [[0.5, 'solid', 2.2], [0.95, 'dot', 1.4]].forEach(p => { const r = Math.sqrt(-2 * Math.log(1 - p[0]));
+      M.stats.forEach(st => { const X = [], Y = []; for (let k = 0; k <= 72; k++) { const th = k / 72 * 2 * Math.PI, u = r * Math.sqrt(l1) * Math.cos(th), w = r * Math.sqrt(l2) * Math.sin(th); X.push(st.mu[1] + u * e1[0] + w * e2[0]); Y.push(st.mu[0] + u * e1[1] + w * e2[1]); }
+        traces.push({ type: 'scatter', mode: 'lines', x: X, y: Y, hoverinfo: 'skip', showlegend: false, line: { color: DIET_COLOR[st.c], width: p[2], dash: p[1] } }); }); });
+    traces.push({ type: 'scatter', mode: 'markers', x: M.stats.map(s => s.mu[1]), y: M.stats.map(s => s.mu[0]), name: 'Class centre', text: M.stats.map(s => '<b>' + DIET_LABEL[s.c] + '</b> centre<br>' + s.n + ' training specimens<br>Glx ' + fmt(s.mu[0], 1) + ' · Phe ' + fmt(s.mu[1], 1) + ' ‰'), hovertemplate: '%{text}<extra></extra>',
+      marker: { symbol: 'cross-thin', size: 15, color: M.stats.map(s => DIET_COLOR[s.c]), line: { color: M.stats.map(s => DIET_COLOR[s.c]), width: 3 } } });
+    traces.push({ type: 'scatter', mode: 'lines', x: [null], y: [null], name: 'holds 50% of a diet', line: { color: t.ink2, width: 2.2 } }, { type: 'scatter', mode: 'lines', x: [null], y: [null], name: 'holds 95%', line: { color: t.ink2, width: 1.4, dash: 'dot' } });
+    const dk = dietKeys(r => r.diet); scatterTraces(L, r => r.Phe, r => r.Glx, dk[0], dk[1], dk[2], dk[3], null, dk[5]).forEach(tr => traces.push(tr));
+    plot('pFit', traces, layout({ xaxis: Object.assign(layout().xaxis, { title: { text: 'δ15N Phe (‰)' }, range: [x0, x1], showgrid: false, zeroline: false }), yaxis: Object.assign(layout().yaxis, { title: { text: 'δ15N Glx (‰)' }, range: [y0, y1], showgrid: false, zeroline: false }) }), 'LDA_fit_Glx_Phe');
+    $('fitNote').textContent = 'Fitted to ' + R.lda.nTrain + ' specimens with a stated diet (' + M.stats.map(s => s.n + ' ' + DIET_LABEL[s.c].toLowerCase()).join(', ') + ').';
+  }
+  const ACC_COLOR = ['#898781', '#2a78d6', '#eb6834'];
+  function figAcc() {
+    const A = R.acc;
+    if (!A) return empty('pAcc', 'Accuracy needs at least 12 specimens with a stated diet and all three amino acids, in two or more diet categories.');
+    const cats = ['All'].concat(A.diets.map(d => DIET_LABEL[d])), lab = ['All<br>n = ' + A.n].concat(A.diets.map(d => DIET_LABEL[d].replace(' ', '<br>') + '<br>n = ' + A.counts[d]));
+    const traces = A.methods.map((m, i) => { const v = [100 * m.exact / m.n].concat(A.diets.map(d => m.by[d] ? 100 * m.by[d].hit / m.by[d].n : 0));
+      return { type: 'bar', name: m.name.replace(/ \(.*/, ''), x: cats, y: v, marker: { color: ACC_COLOR[i], line: { color: theme().surface, width: 2 } }, text: v.map((x, j) => j ? '' : Math.round(x) + '%'), textposition: 'outside', cliponaxis: false, textfont: { size: 12, color: theme().ink2 },
+        customdata: v.map((x, j) => '<b>' + m.name + '</b><br>' + cats[j] + ': ' + Math.round(x) + '% correct' + (j ? ' (' + m.by[A.diets[j - 1]].hit + ' of ' + m.by[A.diets[j - 1]].n + ')' : ' (' + m.exact + ' of ' + m.n + ')')), hovertemplate: '%{customdata}<extra></extra>' }; });
+    plot('pAcc', traces, layout({ barmode: 'group', bargap: 0.22, bargroupgap: 0.04, xaxis: Object.assign(layout().xaxis, { tickmode: 'array', tickvals: cats, ticktext: lab, showgrid: false }), yaxis: Object.assign(layout().yaxis, { title: { text: 'stated diet recovered (%)' }, range: [0, 108], tickvals: [0, 25, 50, 75, 100] }) }), 'classification_accuracy');
+  }
+  const dietCell = (d, extra) => d ? '<span class="sw" style="background:' + DIET_COLOR[d] + '"></span>' + DIET_LABEL[d] + (extra || '') : '–';
+  function classTables() {
+    const A = R.acc, pct = (a, n) => n ? Math.round(100 * a / n) + '%' : '–'; let h = '';
+    if (A) { h += '<table><thead><tr><th>Diet predicted from</th><th class="num">specimens</th><th class="num">exact diet</th><th class="num">herbivore vs secondary consumer</th></tr></thead><tbody>' +
+        A.methods.map((m, i) => '<tr><td><span class="sw" style="background:' + ACC_COLOR[i] + '"></span>' + esc(m.name) + '</td><td class="num">' + m.n + '</td><td class="num"><b>' + pct(m.exact, m.n) + '</b></td><td class="num">' + pct(m.guild, m.n) + '</td></tr>').join('') + '</tbody></table>' +
+        '<p class="cap">Leave-one-out: each specimen is predicted by a model, or by cluster-mates, that never saw it. Counted on the ' + A.n + ' specimens that have a stated diet and all three amino acids' + (R.nSyn ? '; synthetic samples are left out' : '') + '.</p>'; }
+    if (R.clusters) h += '<p style="margin:8px 0 2px"><b>How distinct are the clusters?</b> Mean silhouette <b>' + fmt(R.silMean) + '</b> over ' + R.clusters.length + ' clusters' +
+      (R.cluLR ? '. A logistic regression on the offsets reproduces <b>' + Math.round(100 * R.cluLR.accuracy) + '%</b> of the cluster labels; this is the “Accuracy” printed by the paper’s notebook (76% on its full dataset), and the source of the cluster probability below' : '') + '.</p>';
+    const rows = R.rows.slice().sort((a, b) => (a.src === 'user' ? 0 : 1) - (b.src === 'user' ? 0 : 1));
+    h += '<table style="margin-top:8px"><thead><tr><th rowspan="2">Sample</th><th rowspan="2">Diet given</th><th colspan="3" class="grp">Glx + Phe model</th><th colspan="2" class="grp">Glx + Phe + Thr model</th><th colspan="3" class="grp">Cluster</th></tr>' +
+      '<tr><th>predicted</th><th class="num">score</th><th>runner-up</th><th>predicted</th><th class="num">score</th><th>assigned</th><th class="num" title="Probability the logistic regression gives this sample for its own cluster">probability</th><th class="num" title="Silhouette: near 1 well inside the cluster, near 0 on a boundary, negative closer to another cluster">fit</th></tr></thead><tbody>' +
+      rows.map(r => '<tr><td class="nw">' + (r.src === 'user' ? '◆ ' : '') + esc(r.id) + '</td><td>' + (r.diet === 'unknown' ? '<span class="dim">' + esc(r.dietRaw || 'not given') + '</span>' : dietCell(r.diet)) + '</td>' +
+        '<td>' + (r.lda ? dietCell(r.lda.label) : '–') + '</td><td class="num">' + (r.lda ? fmt(r.lda.max) : '–') + '</td><td class="dim">' + (r.lda ? DIET_LABEL[r.lda.second] + ' ' + fmt(r.lda.secondP) : '–') + '</td>' +
+        '<td>' + (r.lda3 ? dietCell(r.lda3.label) : '–') + '</td><td class="num">' + (r.lda3 ? fmt(r.lda3.max) : '–') + '</td>' +
+        '<td class="nw">' + (r.cluster ? '<span class="sw" style="background:' + r.cluster.color + '"></span>' + r.cluster.name : '–') + '</td><td class="num">' + (ok(r.pclu) ? fmt(r.pclu) : '–') + '</td><td class="num">' + (ok(r.sil) ? fmt(r.sil) : '–') + '</td></tr>').join('') + '</tbody></table>';
+    $('classTable').innerHTML = h;
+  }
+
   /* ---------- tables and downloads ---------- */
   function resultRows() {
     const cls = R.lda ? R.lda.model.classes : [];
-    const head = ['source', 'id', 'species', 'family', 'diet_given', 'diet_category', 'd15N_Glx', 'd15N_Phe', 'd15N_Thr', 'D_Glx_Phe', 'D_Glx_Thr', 'cluster', 'in_slope_fit', 'slope_group', 'LDA_role', 'LDA_predicted', 'LDA_max_probability'].concat(cls.map(c => 'LDA_prob_' + c));
-    const body = R.rows.slice().sort((a, b) => (a.src === 'user' ? 0 : 1) - (b.src === 'user' ? 0 : 1)).map(r => [r.src === 'user' ? (r.set === 'campbell' ? 'Campbell et al. 2017' : r.syn ? 'synthetic test data' : 'yours') : 'Tejada 2026 table S4', r.id, r.species, r.family, r.dietRaw, r.diet, r.Glx, ok(r.Phe) ? r.Phe : '', ok(r.Thr) ? r.Thr : '', ok(r.gp) ? +r.gp.toFixed(4) : '', ok(r.gt) ? +r.gt.toFixed(4) : '', r.cluster ? r.cluster.name : '', r.inFit ? 'yes' : 'no', r.guild || '',
-      r.lda ? (r.ldaTrain ? 'training' : 'unknown') : '', r.lda ? r.lda.label : '', r.lda ? +r.lda.max.toFixed(3) : ''].concat(cls.map((_, i) => r.lda ? +r.lda.post[i].toFixed(3) : '')));
+    const catNames = groupOptions().map(o => o[0]).filter(k => k !== 'diet' && k !== 'cluster' && k !== 'Family' && k !== 'Dataset');
+    const head = ['source', 'id', 'species', 'family', 'diet_given', 'diet_category', 'd15N_Glx', 'd15N_Phe', 'd15N_Thr', 'D_Glx_Phe', 'D_Glx_Thr', 'cluster', 'cluster_silhouette', 'cluster_LR_probability', 'in_slope_fit', 'slope_group', 'GlxPhe_model_role', 'GlxPhe_model_predicted', 'GlxPhe_model_score', 'GlxPhe_model_runner_up', 'GlxPheThr_model_predicted', 'GlxPheThr_model_score'].concat(cls.map(c => 'GlxPhe_model_score_' + c)).concat(catNames);
+    const body = R.rows.slice().sort((a, b) => (a.src === 'user' ? 0 : 1) - (b.src === 'user' ? 0 : 1)).map(r => [r.src === 'user' ? (r.set === 'campbell' ? 'Campbell et al. 2017' : r.syn ? 'synthetic test data' : 'yours') : 'Tejada 2026 table S4', r.id, r.species, r.family, r.dietRaw, r.diet, r.Glx, ok(r.Phe) ? r.Phe : '', ok(r.Thr) ? r.Thr : '', ok(r.gp) ? +r.gp.toFixed(4) : '', ok(r.gt) ? +r.gt.toFixed(4) : '', r.cluster ? r.cluster.name : '', ok(r.sil) ? +r.sil.toFixed(3) : '', ok(r.pclu) ? +r.pclu.toFixed(3) : '', r.inFit ? 'yes' : 'no', r.guild || '',
+      r.lda ? (r.ldaTrain ? 'training' : 'unknown') : '', r.lda ? r.lda.label : '', r.lda ? +r.lda.max.toFixed(3) : '', r.lda ? r.lda.second : '', r.lda3 ? r.lda3.label : '', r.lda3 ? +r.lda3.max.toFixed(3) : ''].concat(cls.map((_, i) => r.lda ? +r.lda.post[i].toFixed(3) : '')).concat(catNames.map(k => (r.cats && r.cats[k]) || '')));
     return { head, body };
   }
   function resultsTable() {
     const el = $('resTable'), rows = R.rows.filter(r => r.src === 'user');
     $('resCount').textContent = rows.length ? rows.length + ' added sample' + (rows.length > 1 ? 's' : '') + (R.nCamp || R.nSyn ? ' (' + [R.nCamp ? R.nCamp + ' Campbell et al. 2017' : '', R.nSyn ? R.nSyn + ' synthetic' : ''].filter(Boolean).join(', ') + ')' : '') : 'no samples loaded yet';
     if (!rows.length) { el.innerHTML = '<p class="dim">Load your data above and each sample appears here with its offsets, cluster and predicted diet. The download below includes the reference specimens too.</p>'; return; }
-    el.innerHTML = '<table><thead><tr><th>Sample</th><th>Species</th><th>Diet given</th><th class="num">Glx</th><th class="num">Phe</th><th class="num">Thr</th><th class="num">ΔGlx–Phe</th><th class="num">ΔGlx–Thr</th><th>Cluster</th><th>Glx–Phe prediction</th><th class="num">probability</th></tr></thead><tbody>' +
+    el.innerHTML = '<table><thead><tr><th>Sample</th><th>Species</th><th>Diet given</th><th class="num">Glx</th><th class="num">Phe</th><th class="num">Thr</th><th class="num">ΔGlx–Phe</th><th class="num">ΔGlx–Thr</th><th>Cluster</th><th class="num" title="Silhouette: near 1 well inside the cluster, near 0 on a boundary">cluster fit</th><th>Diet from Glx + Phe</th><th class="num" title="The model’s relative score for this diet among the diets it was trained on; not a calibrated probability">model score</th><th>runner-up</th></tr></thead><tbody>' +
       rows.map(r => '<tr><td>' + esc(r.id) + '</td><td><i>' + esc(r.species) + '</i></td><td>' + esc(r.dietRaw || '–') + '</td><td class="num">' + fmt(r.Glx, 1) + '</td><td class="num">' + fmt(r.Phe, 1) + '</td><td class="num">' + fmt(r.Thr, 1) + '</td><td class="num">' + fmt(r.gp, 1) + '</td><td class="num">' + fmt(r.gt, 1) + '</td><td>' +
-        (r.cluster ? '<span class="sw" style="background:' + r.cluster.color + '"></span>' + r.cluster.name : '–') + '</td><td>' + (r.lda ? '<span class="sw" style="background:' + DIET_COLOR[r.lda.label] + '"></span>' + DIET_LABEL[r.lda.label] + (r.ldaTrain ? ' <span class="dim">(in training set)</span>' : '') : '–') + '</td><td class="num">' + (r.lda ? fmt(r.lda.max) : '–') + '</td></tr>').join('') + '</tbody></table>';
+        (r.cluster ? '<span class="sw" style="background:' + r.cluster.color + '"></span>' + r.cluster.name : '–') + '</td><td class="num">' + (ok(r.sil) ? fmt(r.sil) : '–') + '</td><td>' + (r.lda ? '<span class="sw" style="background:' + DIET_COLOR[r.lda.label] + '"></span>' + DIET_LABEL[r.lda.label] + (r.ldaTrain ? ' <span class="dim">(in training set)</span>' : '') : '–') + '</td><td class="num">' + (r.lda ? fmt(r.lda.max) : '–') + '</td><td class="dim">' + (r.lda ? DIET_LABEL[r.lda.second] + ' ' + fmt(r.lda.secondP) : '–') + '</td></tr>').join('') + '</tbody></table>';
   }
   const csv = (head, body) => [head].concat(body).map(r => r.map(c => { c = String(c === undefined || c === null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(',')).join('\n');
   function download(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
@@ -835,6 +1101,8 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
     R.groups.forEach(g => { const f = g.fit; out.push(['SMA dGlx-Thr on dGlx-Phe', g.name, f ? f.n : g.pts.length, f ? f.sma : '', f ? f.ciLo : '', f ? f.ciHi : '', f ? f.r2 : '', f ? f.ols : '', '', '', '']); });
     if (R.test) out.push(['common-slope test', 'all', '', '', '', '', '', '', R.test.lr, R.test.df, R.test.p]);
     R.thin.forEach((x, i) => { if (x) out.push(['family thinning (1000 resamples), ' + x.families + ' families', R.groups[i].name, '', x.median, x.lo, x.hi, '', '', '', '', '']); });
+    if (R.acc) R.acc.methods.forEach(m => out.push(['leave-one-out diet accuracy: ' + m.name, 'exact diet ' + (100 * m.exact / m.n).toFixed(1) + '%; herbivore vs secondary consumer ' + (100 * m.guild / m.n).toFixed(1) + '%', m.n, '', '', '', '', '', '', '', '']));
+    if (R.clusters) out.push(['cluster quality', 'mean silhouette ' + R.silMean.toFixed(3) + (R.cluLR ? '; logistic regression reproduces ' + (100 * R.cluLR.accuracy).toFixed(1) + '% of cluster labels' : ''), R.cRows.length, '', '', '', '', '', '', '', '']);
     if (R.coef) R.clusters.forEach((c, i) => R.keys.map(k => k === 'gp' ? 'G-P' : 'G-T').forEach((nm, j) => out.push(['multinomial coefficient ' + nm, c.name, c.n, R.coef[i][j].mean, R.coef[i][j].lo, R.coef[i][j].hi, '', '', '', '', ''])));
     out.push(['settings', 'clustered on ' + FEATS[state.feats].label + '; Ward threshold ' + state.threshold + '; reference ' + (state.includeRef ? 'included' : 'excluded') + '; excluded from fits: ' + (state.exclude || 'none'), '', '', '', '', '', '', '', '', '']);
     return csv(out[0], out.slice(1));
@@ -855,12 +1123,12 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
       rows.map(r => '<tr><td class="nw">' + esc(r.id) + '</td><td><i>' + esc(r.species) + '</i></td><td>' + esc(r.family) + '</td><td>' + esc(r.dietRaw || '–') + '</td><td class="num">' + fmt(r.Glx) + '</td><td class="num">' + fmt(r.Phe) + '</td><td class="num">' + fmt(r.Thr) + '</td><td class="num">' + fmt(r.Glx - r.Phe) + '</td><td class="num">' + fmt(r.Glx - r.Thr) + '</td></tr>').join('') + '</tbody></table>';
   }
 
-  const TABS = { data: [], space: [fig3d, figLDA], clusters: [figClusters], coef: [figCoef], scaling: [figSMA, figMedians], results: [resultsTable], methods: [] };
-  const PLOTS = ['p3d', 'pLda', 'pClu', 'pDen', 'pCoef', 'pSma', 'pMed'];
+  const TABS = { data: [], space: [figSpace, figLDA], clusters: [figClusters], coef: [figCoef], scaling: [figSMA, figMedians], classify: [figFit, figAcc, classTables], results: [resultsTable], methods: [] };
+  const PLOTS = ['p3d', 'pLda', 'pClu', 'pDen', 'pCoef', 'pSma', 'pMed', 'pFit', 'pAcc'];
   let active = 'data'; const dirty = new Set();
   function renderActive() {
     if (!R) return;
-    const view = active, fit = () => { if (view === active) document.querySelectorAll('#v-' + view + ' .plot').forEach(el => { if (el.classList.contains('js-plotly-plot')) { if (el.layout && !el.layout.scene) Plotly.relayout(el, { 'legend.y': legY(el) }); Plotly.Plots.resize(el); } }); };
+    const view = active, fit = () => { if (view === active) document.querySelectorAll('#v-' + view + ' .plot').forEach(el => { if (el.classList.contains('js-plotly-plot')) { Plotly.Plots.resize(el); fitLegend(el); } }); };
     if (dirty.has(active)) { dirty.delete(active); if (R.n) TABS[active].forEach(f => f()); else if (active === 'results') resultsTable(); requestAnimationFrame(fit); /* tables and captions filled by the figures change the space left for the plots */ }
     else fit();
   }
@@ -872,12 +1140,12 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
     requestAnimationFrame(renderActive);
   }
   function run() {
-    R = analyse();
+    R = analyse(); fillGroupMenus();
     const txt = '<b>' + R.nRef + '</b> Tejada' + (R.nCamp ? ' + <b>' + R.nCamp + '</b> Campbell' : '') + (R.nSyn ? ' + <b>' + R.nSyn + '</b> synthetic' : '') + (R.nUser ? ' + <b>' + R.nUser + '</b> yours' : '');
     $('status').innerHTML = '<span>' + (R.n ? txt : 'no data') + '</span>';
     $('summary').innerHTML = '<b>' + R.n + '</b> specimens in the analysis: ' + R.nRef + ' from Tejada (2026)' + (R.nCamp ? ' + <b>' + R.nCamp + ' from Campbell et al. (2017)</b>' : '') + (R.nSyn ? ' + <b>' + R.nSyn + ' synthetic</b>' : '') + (R.nUser ? ' + <b>' + R.nUser + ' of yours</b>' : '') + (R.nAdd ? '. Added samples are drawn larger, with a dark outline, in every plot' : '') + '.';
     Object.keys(TABS).forEach(t => dirty.add(t));
-    if (!R.n) { PLOTS.forEach(id => empty(id, 'No data. Load a file on the Data tab or switch Julia Tejada’s data back on.')); $('cluTable').innerHTML = $('smaTable').innerHTML = $('ldaNote').innerHTML = ''; $('cluCount').textContent = ''; }
+    if (!R.n) { PLOTS.forEach(id => empty(id, 'No data. Load a file on the Data tab or switch Julia Tejada’s data back on.')); $('cluTable').innerHTML = $('smaTable').innerHTML = $('ldaNote').innerHTML = $('classTable').innerHTML = ''; $('cluCount').textContent = ''; }
     renderActive();
   }
 
@@ -925,7 +1193,7 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
     dz.addEventListener('drop', ev => read(ev.dataTransfer.files[0]));
     file.addEventListener('change', () => { read(file.files[0]); file.value = ''; });
     $('pasteBtn').addEventListener('click', () => { const v = $('paste').value; if (v.trim()) ingest(v, 'pasted text'); });
-    $('exampleBtn').addEventListener('click', () => { $('paste').value = EXAMPLE; ingest(EXAMPLE, 'the test file (chicken feather and intestinal mucus, fig. S2)'); });
+    $('exampleBtn').addEventListener('click', () => { $('paste').value = EXAMPLE; ingest(EXAMPLE, 'the test file (chicken feather and intestinal mucus, fig. S2)', { auto: true }); });
     $('templateBtn').addEventListener('click', () => download('amino_acid_d15N_template.csv', TEMPLATE));
     $('clearBtn').addEventListener('click', () => { state.user = []; setFeats(pickFeats(added()), true); $('goRow').hidden = !added().length; $('readMsg').className = 'msg'; $('readMsg').textContent = ''; $('clearBtn').hidden = true; renderViewer(); run(); });
     const setRef = on => { state.includeRef = on; $('incRef').checked = on; $('exMsg').hidden = !on; const b = $('refBtn'); b.textContent = on ? 'Hide Julia’s data' : 'Show Julia’s data'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); renderViewer(); run(); };
@@ -945,7 +1213,12 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
         (sr.length && want !== 'both' ? 'Clustering is set to <b>' + FEATS[want].label + '</b>.' : '');
       $('goRow').hidden = !added().length; renderViewer(c.checked ? c.dataset.syn : undefined); run(); }));
     document.querySelectorAll('[data-thr]').forEach(b => b.addEventListener('click', () => setThr(b.dataset.thr)));
-    document.querySelectorAll('input[name=colorBy]').forEach(r => r.addEventListener('change', () => { state.colorBy = r.value; figClusters(); }));
+    $('colorBy').addEventListener('change', e => { state.colorBy = e.target.value; figClusters(); requestAnimationFrame(renderActive); });
+    $('groupBy').addEventListener('change', e => { state.groupBy = e.target.value; figSpace(); figLDA(); requestAnimationFrame(renderActive); });
+    document.querySelectorAll('input[name=view3]').forEach(r => r.addEventListener('change', () => { state.view3 = r.value; Plotly.purge($('p3d')); figSpace(); requestAnimationFrame(renderActive); }));
+    const dlg = $('mapDlg'), closeDlg = () => { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); };
+    $('mapCancel').addEventListener('click', () => { closeDlg(); pending = null; });
+    $('mapOk').addEventListener('click', () => { const m = mapRead(), cats = [...$('mapCats').querySelectorAll('input:checked')].map(c => +c.dataset.cat); closeDlg(); applyMapping(m, cats); });
     $('split').addEventListener('change', e => { state.split = e.target.checked; figClusters(); requestAnimationFrame(renderActive); });
     const ex = $('exclude'); ex.addEventListener('change', () => { state.exclude = ex.value; run(); });
     document.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => { ex.value = b.dataset.ex; state.exclude = ex.value; run(); }));
@@ -958,7 +1231,7 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#efeee9;pa
     let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderActive, 120); });
     $('incRef').checked = true; $('holdOut').checked = true; $('trainUser').checked = false; $('feats').value = 'both'; thr.value = thrN.value = 18; ex.value = '';
     document.querySelectorAll('input[data-syn]').forEach(c => { c.checked = false; }); $('split').checked = false;
-    document.querySelectorAll('input[name=colorBy]').forEach(r => { r.checked = r.value === 'diet'; });
+    document.querySelectorAll('input[name=view3]').forEach(r => { r.checked = r.value === '3d'; });
     initSplitters();
     $('viewSel').addEventListener('change', e => renderViewer(e.target.value)); renderViewer('ref');
     R = null; run(); show(location.hash.slice(1) || 'data', false);
