@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Mud Hills 3D lidar point cloud — samples, drone missions, RTK plan</title>
+<style>
+:root{--bg:#15181d;--panel:rgba(22,25,31,.92);--fg:#e9e9e9;--mut:#a3a9b3;--acc:#5b8bd6;--line:#353b46}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas{display:block;touch-action:none}
+#top{position:absolute;left:10px;top:10px;right:70px;pointer-events:none;z-index:5}
+#top h1{font-size:14px;margin:0;font-weight:600;text-shadow:0 1px 3px #000}
+#top p{margin:2px 0 0;color:var(--mut);font-size:11.5px;text-shadow:0 1px 3px #000}
+#mrBtn{pointer-events:auto;margin-top:6px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:4px 9px;font:12px system-ui;cursor:pointer}
+#mrBtn.on{background:#34507e;border-color:#6d93cc}
+#mr{pointer-events:auto;margin-top:6px;width:min(560px,calc(100vw - 80px));max-height:min(70vh,640px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 13px;box-sizing:border-box;-webkit-user-select:text;user-select:text;text-shadow:none}
+#mr.hide{display:none}
+#mr h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:12px 0 4px}#mr h3:first-child{margin-top:0}
+#mr p,#mr li{font-size:12px;color:#d3d8df;line-height:1.45;margin:3px 0}#mr ul,#mr ol{padding-left:18px;margin:3px 0}
+#mr a{color:#8db7ff}
+#menuBtn{position:absolute;right:10px;top:10px;width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:20px;cursor:pointer}
+.box{position:absolute;z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-width:200px;box-shadow:0 8px 26px rgba(0,0,0,.45);box-sizing:border-box}
+.box.hide{display:none}
+.box.front{z-index:5}
+.bh{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 11px;cursor:move;border-bottom:1px solid var(--line);touch-action:none;-webkit-user-select:none;user-select:none;font-weight:600;font-size:12.5px;flex:none}
+.bh .bt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bh button{background:none;border:0;color:var(--mut);font-size:14px;cursor:pointer;padding:2px 5px;border-radius:5px}
+.bh button:hover{background:#2c313a;color:var(--fg)}
+.box{max-height:calc(100vh - 8px)}
+.bb{overflow:auto;padding:4px 12px 14px;flex:1;min-height:0;-webkit-user-select:text;user-select:text}
+.box.min{height:auto!important}
+.box.min .bb,.box.min .rz{display:none}
+.box.min .bmin{transform:rotate(-90deg)}
+.rz{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;border-bottom-right-radius:10px;background:linear-gradient(135deg,transparent 55%,#6a7383 55%,#6a7383 62%,transparent 62%,transparent 72%,#6a7383 72%,#6a7383 79%,transparent 79%)}
+.bb h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:12px 0 5px;font-weight:600}
+.bb h2:first-child{margin-top:6px}
+.avgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:2px 0 6px}
+.avgrid button{background:#262b34;color:var(--fg);border:1px solid #444c59;border-radius:6px;padding:5px 6px;font:12px system-ui;text-align:left;cursor:pointer;line-height:1.2}
+.avgrid button.on{background:#24476e;border-color:#6d93cc}
+.avgrid button small{display:block;color:var(--mut);font-size:10.5px}
+.avgrid button:disabled{opacity:.35;cursor:not-allowed}
+#avBar{width:100%;height:12px;border-radius:3px;display:block;margin-top:2px}
+#sc{width:100%;display:block;background:#11141a;border:1px solid var(--line);border-radius:6px;cursor:crosshair;margin-top:4px}
+.prelim{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.05em;color:#1b1300;background:#f2c14e;border-radius:4px;padding:1px 5px;vertical-align:1px}
+@media (min-width:900px){#card{left:372px}}
+#dock{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px;z-index:7;max-height:calc(100% - 16px);overflow:auto}
+#dock button{width:48px;height:44px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:17px;line-height:1.05;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;flex:none}
+#dock button span{font-size:9px;color:var(--mut)}
+#dock button.on{border-color:#6d93cc;background:#24344d}
+#dock button.on span{color:#cfe0ff}
+select,button.b{background:#262b34;color:var(--fg);border:1px solid #444c59;border-radius:6px;padding:6px 8px;font:13px system-ui;width:100%}
+button.b{width:auto;cursor:pointer;margin:2px 4px 2px 0}
+button.b:active{background:#34507e}
+label.ck{display:flex;align-items:center;gap:7px;padding:3px 0;cursor:pointer}
+label.rg{display:block;color:var(--mut);margin-top:4px}
+input[type=range]{width:100%}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.leg{font-size:11.5px;color:var(--mut);margin:3px 0}
+.leg span{margin-right:8px;white-space:nowrap}
+#libar{height:10px;border-radius:3px;margin:3px 0 1px}
+.small{font-size:11.5px;color:var(--mut)}
+table.t{border-collapse:collapse;width:100%;font-size:11.5px}
+table.t td{border-top:1px solid var(--line);padding:3px 2px;vertical-align:top}
+table.t td:first-child{color:var(--mut);white-space:nowrap;padding-right:6px}
+#card{position:absolute;z-index:9;left:10px;bottom:10px;max-width:min(430px,calc(100% - 20px));max-height:45%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px;box-sizing:border-box;-webkit-user-select:text;user-select:text}
+#card.hide{display:none}
+#card .x{float:right;cursor:pointer;color:var(--mut);font-size:16px;margin:-3px -3px 0 6px}
+#card h3{margin:0 0 4px;font-size:13.5px}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;transform:translate(-50%,-130%);font-size:var(--lbfs,11px);padding:1px 4px;border-radius:3px;background:rgba(10,12,15,.72);white-space:nowrap;color:#fff}
+.lb.aoi{font-weight:600;color:#ffe066;font-size:calc(var(--lbfs,11px) + 1px)}
+.lb.bed{color:#bfefff;background:rgba(10,12,15,.55)}.lb.b26{color:#ffd2a6}.lb.tg{color:#ff9cf6;font-weight:600}.lb.sec{color:#fff;font-weight:700;font-size:calc(var(--lbfs,11px) + 3px)}
+details.f{margin:4px 0}details.f summary{cursor:pointer;color:var(--fg);font-weight:600;font-size:12.5px}details.f ul{margin:4px 0 6px;padding-left:17px;font-size:12px;color:#cfd4dc}details.f li{margin:2px 0}
+.lb.ms{color:#9fe3ff}
+.lb.rt{color:#ffd24a}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);background:var(--bg);font-size:14px;text-align:center;padding:20px}
+#drawBar{position:absolute;left:50%;top:52px;transform:translateX(-50%);display:none;align-items:center;gap:6px;background:var(--panel);border:1px solid #6d93cc;border-radius:10px;padding:6px 9px;z-index:6;font-size:12.5px;max-width:calc(100vw - 20px);flex-wrap:wrap;justify-content:center}
+#card input[type=number]{background:#262b34;color:var(--fg);border:1px solid #444c59;border-radius:4px;padding:1px 3px;font:12px system-ui}
+#busy{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--panel);padding:4px 10px;border-radius:12px;font-size:12px;color:var(--mut);display:none}
+#copied{color:#8fd18f;font-size:12px;margin-left:4px}
+#nav{position:absolute;right:70px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px;touch-action:none;-webkit-user-select:none;user-select:none;z-index:3}
+#nav.min #navBody{display:none}
+#navHead{cursor:move;touch-action:none;display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;color:var(--mut);font-size:11px}
+#nav.min #navHead{margin:0}
+#navGrid{display:grid;grid-template-columns:repeat(4,40px);gap:5px}
+#nav button{height:40px;border-radius:8px;border:1px solid #444c59;background:#262b34;color:var(--fg);font:17px/1 system-ui;cursor:pointer;padding:0;touch-action:none}
+#nav button:active,#nav button.on{background:#34507e;border-color:#6d93cc}
+#nav button.sm{height:30px;font-size:11.5px;font-weight:600}
+#navPre{display:grid;grid-template-columns:repeat(4,40px);gap:5px;margin-top:5px}
+#compass{position:relative}
+#compass svg{width:30px;height:30px;transition:none}
+#navToggle{width:auto!important;height:24px!important;padding:0 8px!important;font-size:11.5px!important}
+#hud{font-variant-numeric:tabular-nums}
+#tip{position:absolute;pointer-events:none;background:rgba(14,16,20,.95);border:1px solid #4a5260;border-radius:8px;padding:7px 9px;font-size:12px;max-width:290px;z-index:4;display:none;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#tip b.h{font-size:13px}#tip table{border-collapse:collapse;margin-top:3px}#tip td{padding:1px 0;vertical-align:top}#tip td:first-child{color:var(--mut);padding-right:8px;white-space:nowrap}
+.bar{display:inline-block;height:6px;border-radius:3px;background:#3a414d;width:60px;vertical-align:1px;margin-left:5px;overflow:hidden}.bar i{display:block;height:100%}
+@media (max-width:760px){#navGrid,#navPre{grid-template-columns:repeat(4,36px)}#nav button{height:36px}#nav button.sm{height:28px}}
+</style></head><body>
+<div id="load">Loading 1 m USGS 3DEP lidar terrain…</div>
+<div id="top"><h1>Mud Hills, Barstow Fm — AVIRIS-5 + lidar viewer</h1><p id="sub">AVIRIS-5 14 Nov 2026 (0.4 m, preliminary) · USGS 3DEP 1 m lidar · MH26 and Li-Am samples · field plans</p>
+<button id="mrBtn">ⓘ Methods &amp; references ▾</button>
+<div id="mr" class="hide">
+<h3>Purpose</h3>
+<p>A shared 3D workspace for the Barstow Formation (Mud Hills) Li-mudstone project: where to fly the drone, where to set RTK control and where to sample after the 14 Nov 2026 AVIRIS-5 overflight. GE121B/C, N. Anderson, Caltech GPS, Nov 2026.</p>
+<h3>AVIRIS-5 · 14 Nov 2026 (default layer)</h3>
+<ul>
+<li><b>Data:</b> JPL AVIRIS-5 L2A optimal-estimation surface reflectance (RFL_ORT) and its per-band 1-σ uncertainty (UNC_ORT), Rainbow Valley flight of 14 Nov 2026 (B200 N53W, 5,700 ft, 1 m plan). The files are orthocorrected to 0.4 m. These are preliminary products from JPL's aviris5_prelim server (product version "REE testing"); values can change in the final release.</li>
+<li><b>Band depths:</b> each scene's needed bands only (≈25 of 424) are read, then continuum-removed band depths are computed exactly as for the 2025 scene. Mg-OH d231 uses 2305–2317 nm against shoulders at 2255–2275 and 2375–2395 nm, carbonate d234 uses 2338–2352 nm on the same shoulders, and Al-OH d220 uses 2195–2210 nm against 2120–2140 and 2245–2260 nm. Depth = 1 − R_centre / R_continuum, with a linear continuum. The σ of d231 is propagated from the UNC product, treating the window means as independent. NDVI uses 660–680 and 850–870 nm.</li>
+<li><b>Resampling:</b> 0.4 m values are averaged 2 × 2 to 0.8 m, then sampled at each viewer cell (1 m in AOIs; 5 × 5 means for the 4 m overview). Where flight lines overlap, the looks are averaged. Values are stored in the page in steps of 0.0008.</li>
+<li><b>Registration:</b> each scene (WGS84 UTM 11N) is shifted onto the lidar (NAD83 UTM 11N) by its own offset, found by maximising the correlation between AVIRIS NIR brightness and lidar-modelled sun shading for 14 Nov (sun azimuth ≈ 166°, zenith ≈ 55°). This uses a 0.4 m search refined to 0.1 m. Offsets are consistent within a flight line (e.g. line 8 ≈ 0.1 m, line 6 ≈ 0.9 m, line 5 ≈ 2.1 m), which points to line-by-line orthorectification differences plus the datum difference.</li>
+<li><b>Clay mineralogy (2 m):</b> SWIR reflectance (2.00–2.49 µm, 100 bands) averaged to 2 m and continuum-removed between the 2.24–2.28 and 2.36–2.385 µm shoulders. Each pixel is unmixed (non-negative least squares) against USGS splib07a hectorite SHCa-1 (acid-treated), saponite SapCa-1, calcite, dolomite and montmorillonite SWy-1, convolved to the AVIRIS-5 bands. “Mg-smectite only” = hectorite + saponite fractions; “Calcite ↔ dolomite” = dolomite share of the carbonate fractions (10 m smoothed). At each sample, the mean spectrum of 3×3 pixels is fitted with calcite + dolomite + one Gaussian to get the Mg-OH centre.</li>
+<li><b>Comparison through time:</b> the 29 Aug 2025 AVIRIS-5 band depths (10.8 m, same windows) are resampled bilinearly onto the same grids and drawn with the same colour scale, so the Date buttons (or the Y key) flip between years like for like. <b>Change</b> = 2026 minus 2025 after averaging the 2026 good pixels (not shadow, not vegetation) over a ~10.8 m window. Over the overlap the two years correlate at r = 0.89 for Mg-OH, and 2026 runs about 0.008 deeper overall (a scene-wide shift from the November sun, soil moisture or processing), so the change scale is centred on that shift. Patches that differ from the shift are worth a look; a uniform offset is not geology.</li>
+<li><b>Masks:</b> shadow = lidar cos i &lt; 0.15 or NIR reflectance &lt; 0.05. Vegetation = NDVI &gt; 0.25. Weak signal = d231 &lt; 2σ. Clear Mg-smectite = d231 ≥ the 90th percentile and (d231 − d234) ≥ the 75th percentile of good pixels, not shadowed or vegetated.</li>
+<li><b>Sample values:</b> the mean of good 0.8 m pixels within 2 m of each sample's position (phone GPS ≈ ±7 m for MH26, so treat single-sample comparisons with care).</li>
+<li><b>Interpretation:</b> a 2.31 µm Mg-OH absorption marks Mg clays; hectorite (Li) and Li-poor saponite look alike, and dolomite near 2.32 µm raises both d231 and d234. Ground truth (pLIBS, ICP, XRD) decides.</li>
+</ul>
+<h3>Terrain point cloud</h3>
+<ul>
+<li>USGS 3DEP lidar, CA SanBern EMRI 2 2021 (flown Nov 2021), 1 m bare-earth DTM downloaded from OpenTopography on 2 Nov 2026. NAD83 / UTM 11N (EPSG:26911), NAVD88 m.</li>
+<li>The two DTM tiles are mosaicked and drawn as one point per grid cell: 4 m cell means for the overview and every 1 m cell inside each drone AOI (+80 m) when an AOI is chosen. This is the gridded DTM, not the raw classified returns. Heights are stored to 2.5 cm.</li>
+<li>Hillshade: three light directions (azimuths 270°, 315°, 360°; altitude 45°). Slope: from a 3 × 3-smoothed DTM. Points on steep faces are drawn larger to close gaps. Vertical exaggeration changes the display only.</li>
+</ul>
+<h3>Raster layers</h3>
+<ul>
+<li><b>Map units</b>: Anderson 2025 Ge121 polygons (Qa, Tbu, Tbm, Tbc, Tp, Gr), rasterised at 1 m. <b>USGS outlines</b>: Geologic_Units.shp from the project GIS (outlines only; that file has no unit attributes). The USGS I-592 Daggett quadrangle (Dibblee 1970) ends at 35.0° N, south of the Mud Hills, so it is not shown.</li>
+<li><b>AVIRIS-5</b>: 29 Aug 2025 L2A reflectance, line AV520250829t182412 (10.8 m pixels). Continuum-removed band depths: Mg-OH d231 (2.305–2.317 µm), carbonate d234 (2.338–2.352 µm), Al-OH d220. Shoulders 2.255–2.275 and 2.375–2.395 µm (Al-OH: 2.12–2.14 and 2.245–2.26 µm). Each is stretched 2–98 % and resampled (nearest) onto the lidar grid. EPSG:32611 vs 26911 differ by ~1 m, which is negligible at this pixel size.</li>
+<li><b>Clear Mg-smectite</b>: d231 in the top 10 % of the scene, d231 − d234 in the top 25 %, and NDVI below 0.25. These thresholds are relative to this scene.</li>
+<li><b>Layering</b>: the satellite is the basemap. One draped layer (relief, slope, map units, AVIRIS, …) sits over it at an adjustable opacity, then optional unit fills (yours and USGS), then the band-depth overlay. Turn the basemap off to see a layer at full strength over the hillshade. USGS fills come from Geologic_Units.shp rasterised per polygon; that file has no unit names, so each polygon gets its own colour. “Move landscape” shifts only the terrain surface, not the overlays.</li>
+<li><b>CalTopo imagery option</b>: the CalTopo satellite exports saved in the 2025 FieldMove project (Owl and Carnivore canyons at 1.5 m, NW Mud Hills at 3 m), with map collars trimmed and resampled onto the lidar grids. Where they don't reach (the SE, including the south of AOI1), your satellite tiles fill in.</li>
+<li><b>Satellite (offline)</b>: tiles from your mbtiles_barstow_satellite.mbtiles (Web Mercator, zoom 12–19). Only the tiles over the viewer were extracted: zoom 16 for the overview and zoom 18 for each AOI, 976 tiles in all. They were mosaicked and reprojected to the lidar grid (EPSG:3857 → 26911). Points take the cell-average colour. The draped surface uses ~0.5 m textures in AOIs (≤4096 px) and 2.5 m for the overview, on a lidar mesh with vertices every 2 m (AOIs) or 8 m (overview). Registration was checked against the lidar hillshade.</li>
+<li><b>Satellite (live)</b>: tiles requested from the USGS National Map "USGS Imagery Only" service (NAIP-based; public domain), falling back to Esri World Imagery. Tiles are reprojected in the browser from Web Mercator to the UTM lidar grid (zoom 15 for the overview, 17 for AOIs). This needs internet and works in the downloaded HTML file; the claude.ai page blocks outside images.</li>
+<li><b>The 14 Nov 2026 AVIRIS-5 flight</b> (1 m plan, lines 1–17) is not processed yet. It appears only as per-AOI acquisition times and coverage, from the flight log.</li>
+</ul>
+<h3>Samples &amp; structure</h3>
+<ul>
+<li><b>MH26</b> (64; N. Anderson &amp; Mehul, 23–25 Oct 2026): Li from portable LIBS field means. These are uncalibrated, and Mud 4, 55 and 58–64 were scanned after the trip, off the outcrop. Positions are from FieldMove/Gaia, about ±7 m. Heights relative to the Skyline tuff come from projecting each sample along bedding onto the Carnivore and Owl Canyon columns.</li>
+<li><b>Lithium Americas</b> (96 inside the area; 2022–23): ICP Li and Mg. Private data: ask before sharing.</li>
+<li>Per-sample AVIRIS values are 3 × 3-pixel means (~32 m), and their percentiles are ranked among all samples.</li>
+<li><b>Bedding</b>: FieldMove 2025 (best planes) and Oct 2026 readings; glyph = strike line plus dip tick. <b>Cross sections</b> A–A′ and B–B′: azimuth 030°, from poster 1 and cross_sections/. <b>Mapped traces</b> (faults, syncline, Skyline tuff, rhyolite) are from the Ge121 vectors.shp. All of these sit on the lidar surface, and the line-features slider lifts them for visibility.</li>
+<li><b>3D bedding structure</b>: each FieldMove bedding reading becomes a plane through its lidar ground point, using dip and dip azimuth as recorded. Discs are drawn in that plane. The strike line is level; the dip line runs ± the set length along the down-dip vector, so it climbs into the air up-dip and dips below the surface down-dip. Predicted traces are where that plane, assumed flat and unbroken, meets the 1 m lidar surface within the set radius (marching squares on a 3–17 m grid). Folds, faults and dip changes away from the reading are not modelled, so treat the traces as a first guess to check against the mapped contacts.</li>
+<li><b>3D cross-section panels</b>: the true-scale A–A′ and B–B′ sections from poster 1, rebuilt with make_cross_sections.py, hung on vertical planes over their lines. The section's s-axis runs along azimuth 030° from A to A′ (or B to B′). At lift 0 the panel sits at its true elevations, inside the ground. Lifting lets you see it above the map. Vertical exaggeration applies to the panel as well.</li>
+</ul>
+<h3>Drone missions &amp; line of sight</h3>
+<ul>
+<li>The Litchi CSVs from flight_plan_nov2026 are drawn at true altitude: waypoint-1 ground plus the CSV altitude. Clearance is checked against the 1 m DTM.</li>
+<li><b>Line of sight</b>: a ray from a 1.7 m eye at the takeoff point to the drone, every 10 m along the path, sampled every 2 m against the DTM, with 0.3 m tolerance. The first and last 3 m are ignored, and vegetation is not modelled.</li>
+<li><b>Suggested observer spot</b>: the high, flat (under 15°) cell within ~400 m of the mission that sees the most of the path, with a penalty for parts of the path more than 600 m away.</li>
+<li><b>Oblique headings</b>: from the AOI slope analysis (fig 2, aviris_prep).</li>
+</ul>
+<h3>RTK base, GCPs &amp; sampling targets</h3>
+<ul>
+<li><b>Base</b>: among cells with under 8° slope within 250 m of each AOI, the 150 highest are tested. The one whose 2 m antenna sees the most AOI points (25 m grid, 2 m rover pole) wins, with a small penalty for distance.</li>
+<li><b>GCPs and check points</b>: the flattest spot (5 m mean slope) within 75 m of an evenly spread pattern, kept at least 60 m apart and inside the AOI. Large AOIs get a 3 × 3 grid plus 4 checks; small ones get 4 corners plus centre plus 2 checks. Each also records radio line of sight to the base. These are desk picks: confirm every site on the ground.</li>
+<li><b>AVIRIS validation sites</b>: AVIRIS pixels inside the AOIs (+40 m) that meet all of these: no more than 10 % of 1 m cells steeper than 35°, mean slope 22° or less, at least 90 % one unit (Tbu, Tbm or Tbc), and more than 40 m from any existing sample. They are grouped into clear Mg-smectite and low, mid and high d231 terciles. The most uniform pixels are picked first, spread across the AOIs and at least 120 m apart.</li>
+<li><b>Sampling protocol for a site</b>: RTK the pixel centre, take a 3 × 3 pLIBS grid at ~3.6 m spacing, and bag one composite for ICP/XRD.</li>
+<li><b>Unpaired Li-Am sites</b>: no MH26 sample within 60 m.</li>
+<li><b>Your AOIs</b>: drawn on the lidar surface. Stats sample the AOI every ~2–4 m: lidar elevation and slope, map units and the clear Mg-smectite mask from the 4 m overview grid, and the AVIRIS-5 Mg-OH stretch. Sample counts are point-in-polygon tests. The mission is a lawn-mower grid along the AOI's long axis (or a heading you set), with lines extended 15 m past the edges. Waypoints sit every ~40 m at the highest lidar ground within 22 m plus the AGL, with altitudes relative to each battery's WP1. Batteries split by flight time at the set speed, with ~2.5 s per turn and ≤98 waypoints each.</li>
+<li><b>Exports</b>: NAD83 UTM 11N with NAVD88 heights from the DTM. Apply a geoid model (GEOID18) on the RTK controller.</li>
+</ul>
+<h3>Software</h3>
+<p>three.js r170 (WebGL point shaders, OrbitControls, Line2), Python (rasterio, pyproj, shapely, geopandas, scipy, Pillow). Scripts are in point_clouds/mudhills_3d_viewer/ (prep.py, overlays.py, extra.py) in the barstow-li-libs-xrf repo.</p>
+<h3>Data references</h3>
+<ol>
+<li>U.S. Geological Survey (2021). CA SanBern EMRI 2 2021 lidar. Distributed by OpenTopography; accessed 2 Nov 2026.</li>
+<li>AVIRIS-5 L2A orthocorrected reflectance, GEMx 2025. ORNL DAAC, doi:<a href="https://doi.org/10.3334/ORNLDAAC/2484">10.3334/ORNLDAAC/2484</a>. L1B radiance, doi:<a href="https://doi.org/10.3334/ORNLDAAC/2483">10.3334/ORNLDAAC/2483</a>.</li>
+<li>AVIRIS-Classic L2, 8 May 2024 (cross-check). ORNL DAAC, doi:<a href="https://doi.org/10.3334/ORNLDAAC/2154">10.3334/ORNLDAAC/2154</a>.</li>
+<li>Lithium Americas Corp., Barstow Formation ICP geochemistry, 2021–2023 (unpublished; BarstowFm_LithAmer_Cleaned_CB.csv).</li>
+<li>Anderson, N., and Ge121 field course (2025–2026): FieldMove mapping, measured sections, pLIBS and pXRF data (this project).</li>
+<li>Dibblee, T.W. (1970). Geologic map of the Daggett quadrangle, San Bernardino County, California. USGS Misc. Geol. Inv. Map I-592, 1:62,500.</li>
+<li>USGS (2023). Mapping lithium-bearing hectorite clay using imaging spectroscopy. IGARSS 2023, doi:<a href="https://doi.org/10.1109/IGARSS52108.2023.10282680">10.1109/IGARSS52108.2023.10282680</a>.</li>
+</ol>
+<h3>Background literature (project library)</h3>
+<ul>
+<li>Woodburne, M.O., and Tedford, R.H.: The Barstow Formation (Barstow Formation overview).</li>
+<li>Woodburne, M.O., et al. (1990). GSA Bulletin. MacFadden, B.J., et al. (1990). GSA Bulletin.</li>
+<li>Evernden, J.F., et al. (1964). American Journal of Science (K–Ar dating).</li>
+<li>Loughney, K.M., and Smiley, T.M. (2019); Loughney, K.M., and Badgley, C. (2017), Palaios.</li>
+<li>Sheppard, R.A., and Gude, A.J.: Tuffs of Rainbow Basin, USGS Professional Paper.</li>
+<li>Ingersoll, R.V., et al. (1996). GSA Special Paper. Fillmore, R.P., and Walker, J.D. (1996). GSA Bulletin.</li>
+<li>Cole, R.B., et al. (2005). GSA Bulletin. McQuarrie, N., and Wernicke, B.P. (2005). GSA Bulletin. Murray, K.E., and Hames, W.E. (2021). Geosphere.</li>
+<li>Lemière, B., and Harmon, R.S. (2021). Portable spectroscopy and spectrometry, ch. 20 (pLIBS, §20.3). Fabre, C., et al. (2020), Spectrochimica Acta. Rammelkamp, K., et al. (2021), LIBS.</li>
+</ul>
+<h3>Caveats</h3>
+<p>pLIBS Li is uncalibrated: Li-Am lab Li runs about 2× pLIBS at nearby sites. A 2.31 µm Mg-OH map is a Mg-clay map: hectorite and Li-poor saponite look the same, and dolomite (~2.32 µm) can raise both windows. Line of sight, GCP and base picks come from a 2021 DTM and ignore vegetation, washouts and access. Check BLM ACEC UAS rules and the R-2502 boundary before flying.</p>
+</div></div>
+<div id="busy"></div>
+<div id="drawBar"><b style="color:#9fe3ff">✏︎ Drawing AOI</b><span id="drawMsg"></span><button class="b" id="drawUndo">Undo</button><button class="b" id="drawDone" style="background:#2f5a3a">Finish</button><button class="b" id="drawCancel">Cancel</button></div>
+<div id="labels"></div>
+<div id="tip"></div>
+<div id="card" class="hide"></div>
+<div id="nav">
+  <div id="navHead"><span id="hud">—</span><button id="navToggle" title="Hide / show controls">Hide</button></div>
+  <div id="navBody">
+    <div id="navGrid">
+      <button data-a="orbL" title="Orbit left (Q)">↺</button>
+      <button data-a="panF" title="Move forward (↑)">▲</button>
+      <button data-a="orbR" title="Orbit right (E)">↻</button>
+      <button data-a="zIn" title="Zoom in (+)">＋</button>
+      <button data-a="panL" title="Move left (←)">◀</button>
+      <button id="compass" title="Tap: face north (N)"><svg viewBox="-15 -15 30 30"><circle r="13.5" fill="none" stroke="#5c6574" stroke-width="1.5"/><g id="needle"><path d="M0,-11 L4,1 L-4,1Z" fill="#ff5a5a"/><path d="M0,11 L4,-1 L-4,-1Z" fill="#cfd5de"/><text y="-4.5" font-size="0" fill="#fff"></text></g></svg></button>
+      <button data-a="panR" title="Move right (→)">▶</button>
+      <button data-a="zOut" title="Zoom out (−)">－</button>
+      <button data-a="tiltU" title="Tilt toward overhead (W)">⤒</button>
+      <button data-a="panB" title="Move back (↓)">▼</button>
+      <button data-a="tiltD" title="Tilt toward horizon (S)">⤓</button>
+      <button id="spinBtn" title="Auto-rotate (P)">⟳</button>
+    </div>
+    <div id="navPre">
+      <button class="sm" data-v="top" title="Map view (T)">Map</button>
+      <button class="sm" data-v="180" title="Look north, from the south">fr S</button>
+      <button class="sm" data-v="0" title="Look south, from the north">fr N</button>
+      <button class="sm" data-v="low" title="Low oblique, like standing on a ridge">Low</button>
+      <button class="sm" data-v="90" title="Look west, from the east">fr E</button>
+      <button class="sm" data-v="270" title="Look east, from the west">fr W</button>
+      <button class="sm" data-v="aoi" title="Frame the selected AOI (or the whole area)">Fit</button>
+      <button class="sm" data-v="reset" title="Reset view (R)">Reset</button>
+    </div>
+  </div>
+</div>
+<div class="box hide" id="bx-av26"><div class="bh"><span class="bt">🔬 AVIRIS-5 · <span id="avEpTitle">14 Nov 2026</span> <span class="prelim">PRELIM</span></span><button class="bmin" title="Collapse / expand">▾</button><button class="bcl" title="Close (reopen from the dock)">✕</button></div><div class="bb">
+<h2>Date</h2>
+<div class="avgrid" id="avEpB" style="grid-template-columns:1fr 1fr 1fr">
+<button data-e="0" class="on">14 Nov 2026<small>0.4–1.3 m, this flight</small></button>
+<button data-e="1">29 Aug 2025<small>10.8 m, last year</small></button>
+<button data-e="2">Change<small>2026 − 2025 at 10.8 m</small></button>
+</div>
+<div class="small" id="avEpNote" style="margin:2px 0 6px">Press <b>Y</b> to flip between 2026 and 2025 on the same colour scale.</div>
+<h2>Layer</h2>
+<div class="avgrid" id="avBtns">
+<button data-m="10">Mg-OH 2.31 µm<small>Li-clay (smectite) proxy</small></button>
+<button data-m="11">Carbonate 2.34 µm<small>calcite / dolomite</small></button>
+<button data-m="12">Al-OH 2.20 µm<small>Al clays, white mica</small></button>
+<button data-m="13">Mg-OH − carbonate<small>separates the two</small></button>
+<button data-m="14">Composite<small>R carb · G Mg-OH · B Al-OH</small></button>
+<button data-m="16">Clear Mg-smectite<small>strong Mg-OH, weak CO₃</small></button>
+<button data-m="17">Signal / noise<small>Mg-OH depth ÷ σ</small></button>
+<button data-m="15">True colour<small>0.4 m reflectance</small></button>
+<button data-m="18">Mg-smectite only<small>carbonate removed · 2 m</small></button>
+<button data-m="20">Calcite ↔ dolomite<small>carbonate type · 2 m</small></button>
+<button data-m="4">Aug 2025 composite<small>10.8 m, for comparison</small></button>
+<button data-m="-1">Satellite only<small>no AVIRIS layer</small></button>
+</div>
+<div id="avScaleBox"><canvas id="avBar" width="300" height="12"></canvas><div class="leg" id="avTicks" style="display:flex;justify-content:space-between;margin:1px 0 0"></div><div class="small" id="avUnits"></div>
+<label class="rg">Colour range from <b id="avLoV"></b> to <b id="avHiV"></b><input id="avLo" type="range"><input id="avHi" type="range"></label>
+<div><button class="b" id="avAuto">Auto range (2–98 %)</button><label class="ck" style="display:inline-flex;margin-left:4px"><input type="checkbox" id="avFade" checked> Fade weak values</label></div></div>
+<label class="rg">Opacity over the satellite <b id="avOpV">0.80</b><input id="avOp" type="range" min="0.1" max="1" step="0.05" value="0.8"></label>
+<h2>Quality masks</h2>
+<label class="ck"><input type="checkbox" id="avMs" checked> Hide shadowed pixels <span class="small">(lidar sun angle cos i &lt; 0.15, or NIR &lt; 0.05)</span></label>
+<label class="ck"><input type="checkbox" id="avMv" checked> Hide vegetation <span class="small">(NDVI &gt; 0.25)</span></label>
+<label class="ck"><input type="checkbox" id="avMl"> Hide weak signal <span class="small">(Mg-OH depth &lt; 2σ of the L2A uncertainty)</span></label>
+<h2>Li vs band depth at the samples</h2>
+<label class="rg">x axis<select id="scX" style="margin-top:3px"><option value="d231">2026 Mg-OH 2.31 µm depth</option><option value="d234">2026 carbonate 2.34 µm depth</option><option value="d220">2026 Al-OH 2.20 µm depth</option><option value="dmc">2026 Mg-OH − carbonate</option><option value="d231_25">2025 Mg-OH depth (10.8 m)</option><option value="mgsm">Mg-smectite, carbonate removed (2 m)</option><option value="mu">Mg-OH centre, nm (Gaussian fit)</option><option value="dol">Dolomite share of carbonate</option></select></label>
+<canvas id="sc" width="310" height="230"></canvas>
+<div class="leg"><span><span class="sw" style="background:#38c9b5;border-radius:50%"></span>MH26 (pLIBS Li)</span><span><span class="sw" style="background:#ff9f43"></span>Li-Am (ICP Li)</span></div>
+<div class="small" id="scStats"></div>
+<div class="small" id="scHover" style="min-height:16px;color:#cfe0ff"></div>
+<h2>Readouts</h2>
+<div class="small">Tap the ground for the 2026 values at that spot (band depths, σ, NDVI, mask flags). Tap a sample, or hover it, for its 2026 values within 2 m next to its Li. A point in the scatter does the same and flies to the sample.</div>
+<h2>Hectorite or saponite? (preliminary)</h2>
+<div class="small">The Li-linked part of the spectrum (high-Li minus low-Li samples) is a narrow Mg-OH absorption centred near <b>2.307–2.312 µm</b>, between the Hector, CA hectorite standard (SHCa-1, 2.305 µm) and saponite (SapCa-1, 2.314 µm). At the samples, the fitted centre moves from ~2.302 µm (Li &lt; 200 ppm) to ~2.308 µm (Li &gt; 500 ppm), and that trend holds after allowing for depth and dolomite (partial ρ ≈ 0.4). So the Li-rich clay is spectrally <i>not</i> a pure SHCa-1-type hectorite; it could be a Li-bearing saponite/stevensite, a mixed-layer clay, or hectorite plus another Mg phase. AVIRIS can't settle this: XRD (with glycolation) and lab SWIR on the same samples can. Pick “Mg-OH centre” on the scatter x axis to see it. A per-pixel type map was tried and rejected: at 2 m it mostly tracked clay abundance.</div>
+<h2>About these data</h2>
+<div class="small" id="avAbout"></div>
+</div><div class="rz" title="Drag to resize"></div></div>
+<div class="box hide" id="bx-layers"><div class="bh"><span class="bt">🗺 Basemap & layers</span><button class="bmin" title="Collapse / expand">▾</button><button class="bcl" title="Close (reopen from the dock)">✕</button></div><div class="bb">
+<h2>Basemap & draped layer</h2>
+<label class="ck"><input checked="" id="oSat" type="checkbox"/> <b>Satellite basemap</b> <span class="small">(offline; ~0.5 m in AOIs)</span></label>
+<label class="rg" style="padding-left:24px">Imagery<select id="satSrc" style="margin-top:3px"><option value="0">Your satellite tiles — ~0.5 m in AOIs, full coverage</option><option value="1">CalTopo exports (FieldMove 2025) — 1.5 m Owl &amp; Carnivore, 3 m NW</option></select></label>
+<label class="rg">Terrain drawn as<select id="style" style="margin-top:3px"><option value="surface">Surface — sharp draped imagery</option><option value="points">Lidar points</option></select></label>
+<label class="rg">Draped layer<select id="mode" style="margin-top:3px">
+<option value="-1">None (basemap only)</option>
+<optgroup label="AVIRIS-5 · 14 Nov 2026 (0.4 m, preliminary)">
+<option value="10">Mg-OH 2.31 µm band depth (Li-clay proxy)</option>
+<option value="11">Carbonate 2.34 µm band depth</option>
+<option value="12">Al-OH 2.20 µm band depth</option>
+<option value="13">Mg-OH − carbonate (d231 − d234)</option>
+<option value="14">Composite (R carb · G Mg-OH · B Al-OH)</option>
+<option value="15">True colour</option>
+<option value="16">Clear Mg-smectite (2026 class)</option>
+<option value="17">Mg-OH signal-to-noise (d / σ)</option><option value="18">Mg-smectite only (carbonate removed)</option><option value="20">Calcite vs dolomite</option>
+</optgroup>
+<optgroup label="AVIRIS-5 · 29 Aug 2025 (10.8 m, earlier scene)">
+<option value="4">2025 band depths (R carb · G Mg-OH · B Al-OH)</option>
+<option value="5">2025 true colour</option>
+<option value="6">2025 clear Mg-smectite</option>
+</optgroup>
+<optgroup label="Terrain &amp; geology">
+<option value="0">Relief (elevation × hillshade)</option>
+<option value="1">Hillshade</option>
+<option value="2">Slope — GCP / landing suitability</option>
+<option value="3">Map units (Anderson 2025)</option>
+<option value="7">Elevation bands</option>
+<option value="9">Live web satellite (USGS NAIP / Esri)</option>
+</optgroup>
+</select></label>
+<label class="rg" id="mopRow" style="display:none">Layer opacity over the satellite <b id="mopv">0.60</b><input id="mop" max="1" min="0.05" step="0.05" type="range" value="0.6"/></label>
+<div class="leg" id="modeLeg"></div>
+<label class="rg" id="bandRow" style="display:none">Band spacing <b id="bsv">5</b> m<input id="bs" max="25" min="1" step="1" type="range" value="5"/></label>
+<h2>Aug 2025 band-depth overlay (10.8 m)</h2>
+<label class="ck" style="margin-top:8px"><input id="oBD" type="checkbox"/> <b>Aug 2025 band-depth overlay</b></label>
+<div id="bdBox" style="padding-left:24px;display:none">
+<select id="bdBand"><option value="0">Mg-OH 2.31 µm (Li-clay proxy)</option><option value="1">Carbonate 2.34 µm</option><option value="2">Al-OH 2.20 µm</option><option value="3">Composite (R carb · G Mg-OH · B Al-OH)</option></select>
+<label class="rg">Opacity <b id="bdOv">0.75</b><input id="bdO" max="1" min="0.1" step="0.05" type="range" value="0.75"/></label>
+<label class="rg" id="bdTRow">Show above <b id="bdTv">50</b> % of the stretch<input id="bdT" max="95" min="0" step="5" type="range" value="50"/></label>
+<div id="bdRamp" style="height:9px;border-radius:3px;background:linear-gradient(90deg,#000004,#51127c,#b73779,#fc8961,#fcfdbf)"></div>
+<div class="leg" style="display:flex;justify-content:space-between"><span>weak</span><span>band depth (2–98 % stretch)</span><span>strong</span></div>
+<div class="small">Drapes the 29 Aug 2025 AVIRIS-5 absorption (10.8 m pixels) over whatever colour mode is chosen above.</div>
+</div>
+</div><div class="rz" title="Drag to resize"></div></div>
+<div class="box hide" id="bx-display"><div class="bh"><span class="bt">🎛 Display &amp; view</span><button class="bmin" title="Collapse / expand">▾</button><button class="bcl" title="Close (reopen from the dock)">✕</button></div><div class="bb">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h2>View</h2>
+<label class="rg">Vertical exaggeration <b id="vev">1.5</b>×<input id="ve" max="4" min="1" step="0.25" type="range" value="1.5"/></label>
+<label class="rg">Point size <b id="psv">1.2</b><input id="ps" max="3" min="0.5" step="0.1" type="range" value="1.2"/></label>
+<label class="rg">Move landscape up / down <b id="tov">0</b> m <span class="small">(lower it to see buried points, lines and markers)</span><input id="to" max="100" min="-300" step="1" type="range" value="0"/></label>
+<div><button class="b" id="resetBtn">Reset view</button><button class="b" id="topBtn">Top-down</button></div>
+<div class="small">Keys: arrows move · Q/E orbit · W/S tilt · +/− zoom · T map view · N north · P spin · R reset · hold Space and drag to pan the map (hand cursor). Double-tap the ground to orbit around that spot.</div>
+<h2>Focus area (1 m lidar)</h2>
+<select id="aoiSel"><option value="">Overview only (4 m)</option></select>
+<div class="small" style="margin-top:3px">Pick an AOI to stream its 1 m lidar points and fly there.</div>
+<h2>Sizes</h2>
+<label class="rg">Line / trace width <b id="lwv">1.3</b>×<input id="lw" max="4" min="0.4" step="0.1" type="range" value="1.3"/></label>
+<label class="rg">Icon size <b id="icv">1.0</b>×<input id="ic" max="2.5" min="0.4" step="0.1" type="range" value="1"/></label>
+<label class="rg">Label text <b id="txv">11</b> px<input id="tx" max="20" min="8" step="1" type="range" value="11"/></label>
+<h2>Image</h2>
+<label class="rg">Brightness <b id="brv">0</b><input id="br" max="0.4" min="-0.4" step="0.02" type="range" value="0"/></label>
+<label class="rg">Contrast <b id="ctv">1.00</b><input id="ct" max="2" min="0.5" step="0.05" type="range" value="1"/></label>
+<label class="rg">Saturation <b id="stv">1.00</b><input id="st" max="2.5" min="0" step="0.05" type="range" value="1"/></label>
+<label class="rg">Hillshade strength <b id="hkv">1.00</b><input id="hk" max="1.6" min="0" step="0.05" type="range" value="1"/></label>
+<label class="rg">Background<select id="bg" style="margin-top:3px"><option value="#15181d">Dark</option><option value="#000000">Black</option><option value="#6b7280">Grey</option><option value="#e9ecef">Light</option><option value="sky">Sky</option></select></label>
+<div><button class="b" id="imgReset">Reset image</button><button class="b" id="navShow">Show navigation pad</button></div>
+</div><div class="rz" title="Drag to resize"></div></div>
+<div class="box hide" id="bx-samples"><div class="bh"><span class="bt">🧪 Samples & sampling</span><button class="bmin" title="Collapse / expand">▾</button><button class="bcl" title="Close (reopen from the dock)">✕</button></div><div class="bb">
+<h2>Samples (coloured by Li)</h2>
+<label class="ck"><input checked="" id="oMH" type="checkbox"/> <span class="sw" style="background:#fff;border-radius:50%"></span>MH26 samples (pLIBS Li)</label>
+<label class="ck"><input checked="" id="oLA" type="checkbox"/> <span class="sw" style="background:#fff"></span>Li-Am samples (ICP Li)</label>
+<label class="ck"><input id="oLab" type="checkbox"/> Sample ID labels</label>
+<label class="ck"><input checked="" id="oHover" type="checkbox"/> Hover over samples for details <span class="small">(collector, Li, Mg, AVIRIS band depths; tap on touch screens)</span></label>
+<div id="libar"></div>
+<div class="leg" style="display:flex;justify-content:space-between"><span>30</span><span>100</span><span>300</span><span>1000+ ppm Li</span></div>
+<h2>Where to sample next</h2>
+<label class="ck"><input checked="" id="oTgt" type="checkbox"/> <span class="sw" style="background:#ff3df0;transform:rotate(45deg)"></span>Suggested AVIRIS validation sites (new sampling)</label>
+<div class="leg" style="padding-left:24px"><span><span class="sw" style="background:#ff3df0"></span>clear Mg-smectite</span><span><span class="sw" style="background:#ffb000"></span>high</span><span><span class="sw" style="background:#4fc3f7"></span>mid</span><span><span class="sw" style="background:#a0a0a0"></span>low Mg-OH</span></div>
+<label class="ck"><input id="oUnp" type="checkbox"/> <span class="sw" style="border:2px solid #ff8a1f;border-radius:50%;background:none;width:8px;height:8px"></span>Li-Am sites with no MH26 sample within 60 m (pairs still needed)</label>
+<div><button class="b" id="cpTgt">Copy validation-site CSV</button></div>
+</div><div class="rz" title="Drag to resize"></div></div>
+<div class="box hide" id="bx-geology"><div class="bh"><span class="bt">🪨 Geology & map</span><button class="bmin" title="Collapse / expand">▾</button><button class="bcl" title="Close (reopen from the dock)">✕</button></div><div class="bb">
+<h2>Mapped traces & field data</h2>
+<label class="ck"><input checked="" id="oTr" type="checkbox"/> Mapped traces <span class="leg" style="margin:0">(<span style="color:#ffb347">Skyline tuff</span> <span style="color:#ff5a5a">faults</span> <span style="color:#c88cff">syncline</span> <span style="color:#ff8fd0">rhyolite</span>)</span></label>
+<label class="ck"><input id="oGaia" type="checkbox"/> Gaia GPS tracks (2025–26 traverses)</label>
+<label class="ck"><input checked="" id="oBed" type="checkbox"/> <span class="sw" style="background:#5ad1ff"></span>Bedding strike/dip <span class="small">(2025 <span style="color:#5ad1ff">■</span>, 2026 <span style="color:#ffa64d">■</span>)</span></label>
+<label class="ck" style="padding-left:24px"><input id="oBedLab" type="checkbox"/> Dip values as labels</label>
+<h2>Map units</h2>
+<label class="ck"><input id="oPme" type="checkbox"/> Unit outlines — my map (Anderson 2025)</label>
+<label class="ck"><input id="oPus" type="checkbox"/> Unit outlines — USGS (Geologic_Units.shp)</label>
+<label class="ck"><input id="oUfill" type="checkbox"/> <b>Fill</b> — my map units (Anderson 2025)</label>
+<label class="rg" style="padding-left:24px">Opacity <b id="uopv">0.50</b><input id="uop" max="1" min="0.05" step="0.05" type="range" value="0.5"/></label>
+<label class="ck"><input id="oGfill" type="checkbox"/> <b>Fill</b> — USGS units <span class="small">(one colour per polygon; the file has no unit names)</span></label>
+<label class="rg" style="padding-left:24px">Opacity <b id="gopv">0.50</b><input id="gop" max="1" min="0.05" step="0.05" type="range" value="0.5"/></label>
+<h2>Line features</h2>
+<label class="rg">Height above ground <b id="lfv">0</b> m <span class="small">(strike/dip, faults, traces, outlines, AOIs)</span><input id="lf" max="300" min="0" step="2" type="range" value="0"/></label>
+<label class="ck"><input id="lfTop" type="checkbox"/> Draw line features on top (never hidden by terrain)</label>
+<label class="ck"><input checked="" id="lfStem" type="checkbox"/> Stems from strike/dip symbols down to the ground when lifted</label>
+</div><div class="rz" title="Drag to resize"></div></div>
+<div class="box hide" id="bx-structure"><div class="bh"><span class="bt">🧱 3D structure</span><button class="bmin" title="Collapse / expand">▾</button><button class="bcl" title="Close (reopen from the dock)">✕</button></div><div class="bb">
+<h2>Cross sections</h2>
+<label class="ck"><input checked="" id="oSec" type="checkbox"/> Cross-section lines A–A′, B–B′ + East Owl marker ties</label>
+<label class="ck"><input checked="" id="oX3" type="checkbox"/> <b>3D cross-section panels</b> <span class="small">(poster 1 sections hung over their lines; read them from the SE side)</span></label>
+<label class="rg" style="padding-left:24px">Panel lift <b id="xlv">550</b> m <span class="small">(0 = true depth, in the ground)</span><input id="xl" max="1200" min="0" step="10" type="range" value="550"/></label>
+<label class="rg" style="padding-left:24px">Panel opacity <b id="xov">0.92</b><input id="xo" max="1" min="0.2" step="0.02" type="range" value="0.92"/></label>
+<h2>3D bedding planes</h2>
+<div class="small">Each FieldMove strike/dip reading (2025 + 2026), projected as a plane in true 3D. Vertical exaggeration steepens the planes and the terrain alike.</div>
+<label class="ck"><input checked="" id="b3Pl" type="checkbox"/> Bedding planes as tilted discs</label>
+<label class="rg" style="padding-left:24px">Disc radius <b id="b3Sv">60</b> m<input id="b3S" max="400" min="10" step="5" type="range" value="60"/></label>
+<label class="rg" style="padding-left:24px">Disc opacity <b id="b3Ov">0.45</b><input id="b3O" max="1" min="0.1" step="0.05" type="range" value="0.45"/></label>
+<label class="ck"><input checked="" id="b3Ln" type="checkbox"/> Strike &amp; dip lines <span class="small">(strike level; dip line rises up-dip into the air and plunges down-dip below the ground)</span></label>
+<label class="rg" style="padding-left:24px">Line half-length <b id="b3Lv">300</b> m<input id="b3L" max="2000" min="25" step="25" type="range" value="300"/></label>
+<label class="ck"><input id="b3Tr" type="checkbox"/> Predicted bed traces on the landscape <span class="small">(where each plane, held flat, cuts the lidar surface: rule of V's)</span></label>
+<label class="rg" style="padding-left:24px">Trace radius <b id="b3Rv">300</b> m<input id="b3R" max="1500" min="50" step="50" type="range" value="300"/></label>
+<label class="rg">Colour by<select id="b3C" style="margin-top:3px"><option value="dip">Dip (blue shallow → red ≥60°)</option><option value="year">Year (2025 cyan, 2026 orange)</option></select></label>
+<div id="b3Leg"><div style="height:9px;border-radius:3px;background:linear-gradient(90deg,hsl(238,85%,55%),hsl(180,85%,55%),hsl(120,85%,55%),hsl(60,85%,55%),hsl(0,85%,55%))"></div><div class="leg" style="display:flex;justify-content:space-between"><span>0°</span><span>15°</span><span>30°</span><span>45°</span><span>60°+</span></div></div>
+<h2>Seeing below ground</h2>
+<label class="ck"><input id="b3X" type="checkbox"/> X-ray: draw the structure through the terrain</label>
+<label class="rg">Terrain opacity <b id="taV">1.00</b> <span class="small">(see planes and lines below the surface)</span><input id="ta" max="1" min="0.1" step="0.05" type="range" value="1"/></label>
+</div><div class="rz" title="Drag to resize"></div></div>
+<div class="box hide" id="bx-drone"><div class="bh"><span class="bt">🚁 Drone & RTK</span><button class="bmin" title="Collapse / expand">▾</button><button class="bcl" title="Close (reopen from the dock)">✕</button></div><div class="bb">
+<h2>Drone</h2>
+<label class="ck"><input checked="" id="oAOI" type="checkbox"/> <span class="sw" style="background:#ffe066"></span>Drone AOIs</label>
+<label class="ck"><input checked="" id="oMis" type="checkbox"/> Drone mission paths (3D, true altitude)</label>
+<div style="padding-left:24px">
+<div class="leg">Line of sight to the drone from:</div>
+<select id="losFrom"><option value="wp1">Takeoff (WP1, eye 1.7 m)</option><option value="obs">Suggested observer spot</option></select>
+<div class="leg"><span><span class="sw" style="background:#4fd27a"></span>visible</span><span><span class="sw" style="background:#ff4d4d"></span>hidden by terrain</span></div>
+</div>
+<h2>RTK</h2>
+<label class="ck"><input checked="" id="oRTK" type="checkbox"/> <span class="sw" style="background:#ffd24a"></span>RTK base · <span class="sw" style="background:#ff3b30;margin-left:4px"></span>GCP · <span class="sw" style="background:#3aa0ff;margin-left:4px;border-radius:50%"></span>check pt</label>
+<h2>AOI planning table</h2>
+<div id="aoiTable"></div>
+<h2>Export for the RTK controller</h2>
+<div class="small">CSV in NAD83 / UTM 11N (EPSG:26911), elevations NAVD88 m from the lidar DTM. Paste into Emlid Flow / Survey CE or a spreadsheet.</div>
+<div><button class="b" id="cpRTK">Copy base + GCP CSV</button><button class="b" id="cpSt">Copy sample stake-out CSV</button><span id="copied"></span></div>
+</div><div class="rz" title="Drag to resize"></div></div>
+<div class="box hide" id="bx-myaoi"><div class="bh"><span class="bt">✏︎ My areas of interest</span><button class="bmin" title="Collapse / expand">▾</button><button class="bcl" title="Close (reopen from the dock)">✕</button></div><div class="bb">
+<div><button class="b" id="drawBtn" style="background:#24476e">✏︎ Draw new AOI</button><button class="b" id="uaAll">⧉ All as GeoJSON</button><button class="b" id="uaClear" style="color:#ff8a80">🗑 Clear all</button><span class="small" id="uaAllMsg"></span></div>
+<div id="uaConfirm" style="display:none;margin:6px 0;padding:7px 9px;border:1px solid #a33;border-radius:7px;background:rgba(120,20,20,.25);font-size:12px">Delete <b id="uaCount">0</b> drawn AOI(s) and their missions from this browser? This cannot be undone. Copy the GeoJSON first if you want to keep them.<div style="margin-top:5px"><button class="b" id="uaClearYes" style="background:#7a2323">Delete all</button><button class="b" id="uaClearNo">Cancel</button></div></div>
+<div class="small">Tap the ground to place corners; double-tap, Enter or Finish to close (Backspace undoes, Esc cancels). Each AOI gets stats and a terrain-following Litchi mission. AOIs are saved in this browser.</div>
+<div id="uaList" style="margin-top:4px"></div>
+</div><div class="rz" title="Drag to resize"></div></div>
+<div class="box hide" id="bx-notes"><div class="bh"><span class="bt">📋 Findings & about</span><button class="bmin" title="Collapse / expand">▾</button><button class="bcl" title="Close (reopen from the dock)">✕</button></div><div class="bb">
+<h2>Key findings & next steps</h2>
+<div id="findings"></div>
+<h2>About</h2>
+<div class="small" id="about"></div>
+</div><div class="rz" title="Drag to resize"></div></div>
+<div id="dock"><button data-box="av26" title="AVIRIS-5 14 Nov 2026 analysis">🔬<span>AVIRIS</span></button><button data-box="layers" title="Basemap & layers">🗺<span>Layers</span></button><button data-box="display" title="Display & view">🎛<span>View</span></button><button data-box="samples" title="Samples & sampling">🧪<span>Samples</span></button><button data-box="geology" title="Geology & map">🪨<span>Geology</span></button><button data-box="structure" title="3D structure">🧱<span>3D</span></button><button data-box="drone" title="Drone & RTK">🚁<span>Drone</span></button><button data-box="myaoi" title="My areas of interest">✏︎<span>AOIs</span></button><button data-box="notes" title="Findings & about">📋<span>Notes</span></button><button data-box="nav" title="Navigation pad">✥<span>Nav</span></button><button id="layoutReset" title="Reset the layout of all boxes">⟲<span>Layout</span></button></div>
+<script type="module">
+import * as THREE from './lib/three.module.min.js';
+import { OrbitControls } from './lib/OrbitControls.js';
+import { LineSegments2 } from './lib/LineSegments2.js';
+import { LineSegmentsGeometry } from './lib/LineSegmentsGeometry.js';
+import { LineMaterial } from './lib/LineMaterial.js';
+
+const $ = id => document.getElementById(id);
+const busy = t => { $('busy').style.display = t ? 'block' : 'none'; $('busy').textContent = t || ''; };
+const G = await (await fetch('data/grids.json')).json();
+const OV = G.grids.find(g => g.name === 'overview');
+// scene origin (UTM) = centre of overview, zref
+const E0 = OV.e0 + OV.nx * OV.step / 2, N0 = OV.n1 - OV.ny * OV.step / 2, ZR = 900;
+const ovRect = [OV.e0 - E0, OV.n1 - N0, OV.nx * OV.step, OV.ny * OV.step];
+
+// ---------- renderer ----------
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x15181d);
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 2, 60000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.12; controls.maxPolarAngle = Math.PI * 0.495;
+controls.screenSpacePanning = false;
+
+let VE = 1.5;
+const W2S = (e, n, z) => new THREE.Vector3(e - E0, (z - ZR) * VE, -(n - N0));
+
+// ---------- textures ----------
+async function tex(url, nearest) {
+  const b = await (await fetch(url)).blob();
+  const bmp = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'none' });
+  const t = new THREE.Texture(bmp); t.flipY = false; t.generateMipmaps = false;
+  t.minFilter = t.magFilter = nearest ? THREE.NearestFilter : THREE.LinearFilter; t.needsUpdate = true; return t;
+}
+const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
+const AV = { bd: null, tc: null };
+async function needAviris() {
+  if (AV.bd) return; busy('Loading AVIRIS-5 layers…');
+  [AV.bd, AV.tc] = await Promise.all([tex('data/aviris_bd.png'), tex('data/aviris_tc.png')]);
+  setU('avBD', AV.bd); setU('avTC', AV.tc);
+  busy('');
+}
+
+// ---------- point cloud shader ----------
+// ---- shared colour pipeline: satellite basemap -> draped layer -> unit fills -> band-depth overlay -> image adjustments ----
+const COMMON = `
+uniform int mode, ovOn, ovBand, satOn, uOn, gOn, satSrc, avMask, avFade, avEp;
+uniform float avLo, avHi;
+uniform float bandS, bright, contr, satur, hsK, ovOp, ovThr, modeOp, uOp, gOp, satShade;
+uniform vec4 ovr;
+uniform sampler2D avBD, avTC;
+uniform vec3 unitCol[7];
+vec3 magma(float t){ t=clamp(t,0.,1.);
+  vec3 a=vec3(.0,.0,.02),b=vec3(.32,.07,.49),c=vec3(.72,.22,.47),d=vec3(.99,.54,.38),e=vec3(.99,.99,.75);
+  return t<.25?mix(a,b,t/.25):t<.5?mix(b,c,(t-.25)/.25):t<.75?mix(c,d,(t-.5)/.25):mix(d,e,(t-.75)/.25); }
+vec3 hyps(float t){ t=clamp(t,0.,1.);
+  vec3 a=vec3(.22,.36,.33), b=vec3(.55,.60,.42), c=vec3(.78,.63,.46), d=vec3(.96,.94,.90);
+  return t<.35?mix(a,b,t/.35):t<.7?mix(b,c,(t-.35)/.35):mix(c,d,(t-.7)/.3); }
+vec3 viridis(float t){ t=clamp(t,0.,1.);
+  vec3 a=vec3(.267,.005,.329),b=vec3(.229,.322,.546),c=vec3(.128,.567,.551),d=vec3(.369,.789,.383),e=vec3(.993,.906,.144);
+  return t<.25?mix(a,b,t/.25):t<.5?mix(b,c,(t-.25)/.25):t<.75?mix(c,d,(t-.5)/.25):mix(d,e,(t-.75)/.25); }
+vec3 diverg(float t){ t=clamp(t,0.,1.); vec3 a=vec3(.13,.40,.75), w=vec3(.95,.95,.93), r=vec3(.80,.15,.15);
+  return t<.5?mix(a,w,t/.5):mix(w,r,(t-.5)/.5); }
+float bit(float f, float b){ return mod(floor(f/b),2.); }
+// AVIRIS-5 14 Nov 2026 layers (modes 10-17). av = (d231,d234,d220,flags) as stored; q = (snr*10, ndvi, sigma); returns alpha in la (-1 colour = no data)
+vec3 av26Col(int m, vec4 av, vec3 q, vec3 tc, float hs, out float la){
+  la=1.; float fl=floor(av.a*255.+.5);
+  if(bit(fl,1.)<.5) return vec3(-1.);
+  bool sh=bit(fl,2.)>.5, vg=bit(fl,4.)>.5, lo=bit(fl,8.)>.5, cl=bit(fl,16.)>.5;
+  if(m==15) return tc;
+  if((avMask==1||avMask==3||avMask==5||avMask==7) && sh) return vec3(-1.);
+  if((avMask==2||avMask==3||avMask==6||avMask==7) && vg) return vec3(-1.);
+  if(avMask>=4 && lo && m!=17) return vec3(-1.);
+  float d231=av.r*.2-.05, d234=av.g*.2-.05, d220=av.b*.2-.05, sh_=.72+.38*hs;
+  if(m>=10 && m<=12){ float v= m==10?d231: m==11?d234: d220; float t=(v-avLo)/max(avHi-avLo,1e-4);
+    if(avEp==2){ if(avFade==1) la=smoothstep(0.,.35,abs(t-.5)*2.); return diverg(t)*sh_; }
+    if(avFade==1) la=smoothstep(0.,.25,t); if(t<0. && avFade==1) return vec3(-1.); return viridis(t)*sh_; }
+  if(m==13){ float t=(d231-d234-avLo)/max(avHi-avLo,1e-4); if(avFade==1) la=smoothstep(0.,.35,abs(t-.5)*2.); return diverg(t)*sh_; }
+  if(m==14){ vec3 t=clamp((vec3(d234,d231,d220)-avLo)/max(avHi-avLo,1e-4),0.,1.); if(avFade==1) la=smoothstep(0.,.3,max(t.r,max(t.g,t.b))); return t*sh_; }
+  if(m==16){ if(!cl) return vec3(-1.); return vec3(1.,.2,.85)*sh_; }
+  if(m>=18 && m<=20){
+    float mg=q.r*.25, sp=q.g, dl=q.b;
+    if(m==18){ float t=(mg-avLo)/max(avHi-avLo,1e-4); if(avFade==1) la=smoothstep(0.,.25,t); if(mg<=0. || (t<0. && avFade==1)) return vec3(-1.); return viridis(t)*sh_; }
+    if(m==19){ if(sp<.5/255. || mg<.02) return vec3(-1.); float t=((sp*255.-1.)/254.-avLo)/max(avHi-avLo,1e-4); la=smoothstep(.02,.06,mg);
+      return mix(vec3(.45,.25,.75), vec3(.98,.55,.1), clamp(t,0.,1.))*sh_; }
+    if(m==20){ if(dl<.5/255.) return vec3(-1.); float t=((dl*255.-1.)/254.-avLo)/max(avHi-avLo,1e-4); return mix(vec3(.55,.75,.95), vec3(.85,.15,.35), clamp(t,0.,1.))*sh_; }
+  }
+  if(m==17){ float snr=q.r*25.5; if(snr<.01) return vec3(-1.); return viridis((snr-avLo)/max(avHi-avLo,1e-4))*sh_; }
+  return vec3(-1.);
+}
+vec3 idCol(float id){ vec3 h=fract(sin(vec3(id*12.9898,id*78.233,id*37.719))*43758.5453); return .3+.65*h; }
+vec3 layerCol(int m, float hs, float slope, int unit, float mask, float z, vec2 guv, vec3 live){
+  float shade=.25+.85*hs; vec3 c=vec3(-1.);
+  if(m==0) c=hyps((z-860.)/260.)*shade;
+  else if(m==1) c=vec3(.08+.9*hs);
+  else if(m==2){ vec3 k= slope<5.?vec3(.25,.80,.35): slope<15.?vec3(.95,.85,.25): slope<35.?vec3(.98,.55,.15):vec3(.90,.18,.15); c=k*(.45+.6*hs); }
+  else if(m==3){ if(unit>0) c=unitCol[unit]*(.35+.75*hs); }
+  else if(m==4||m==5){ vec3 t= m==4? texture(avBD,guv).rgb : texture(avTC,guv).rgb; if(dot(t,vec3(1.))>.004) c=t*(.55+.6*hs); }
+  else if(m==6){ if(mask>.5) c=vec3(1.,.15,.85)*(.5+.6*hs); }
+  else if(m==7){ float b=floor(z/bandS); vec3 k=hyps((z-860.)/260.); c=(mod(b,2.)<1.?k:k*.72)*(.55+.5*hs); float bigS=bandS*5.; if(fract(z/bigS)<.03||fract(z/bigS)>.97) c=vec3(.05); }
+  else if(m==9){ if(dot(live,vec3(1.))>.004) c=live*mix(1., .62+.75*hs, .45*hsK); }
+  return c;
+}
+vec3 finalCol(vec3 sat, float hsRaw, float slope, float ub, float uid, float z, vec2 guv, vec3 live, vec4 av, vec3 avq, vec3 avt){
+  float hs=clamp(mix(.62,hsRaw,hsK),0.,1.); float mask=ub>=127.5?1.:0.; int unit=int(mod(ub+.5,128.));
+  bool hasSat = satOn==1 && dot(sat,vec3(1.))>.004;
+  vec3 base = hasSat ? sat*mix(1., .62+.75*hs, satShade) : vec3(.08+.9*hs);
+  vec3 c = base;
+  if(mode>=10){ float la; vec3 L=av26Col(mode,av,avq,avt,hs,la);
+    if(L.x>=0.) c = mix(base, L, (hasSat ? modeOp : 1.)*la); }
+  else if(mode>=0){ vec3 L=layerCol(mode,hs,slope,unit,mask,z,guv,live);
+    if(L.x>=0.) c = hasSat ? mix(base,L,modeOp) : L;
+    else if(!hasSat && mode==6) c=vec3(.10+.65*hs); }
+  if(uOn==1 && unit>0) c=mix(c, unitCol[unit]*(.55+.5*hs), uOp);
+  if(gOn==1 && uid>.5) c=mix(c, idCol(uid)*(.55+.5*hs), gOp);
+  if(ovOn==1){ vec3 t=texture(avBD,guv).rgb;
+    if(dot(t,vec3(1.))>.004){
+      if(ovBand==3) c=mix(c, t*(.55+.6*hs), ovOp);
+      else { float v= ovBand==0? t.g : ovBand==1? t.r : t.b;
+        float w=ovOp*smoothstep(ovThr, ovThr+.06, v); c=mix(c, magma(.15+.85*(v-ovThr)/max(1.-ovThr,.05))*(.6+.5*hs), w); } } }
+  float lum=dot(c,vec3(.299,.587,.114)); c=mix(vec3(lum),c,satur); c=(c-.5)*contr+.5+bright;
+  return clamp(c,0.,1.);
+}`;
+const VS = `
+precision highp float; precision highp int;
+in float position;
+uniform mat4 modelViewMatrix, projectionMatrix;
+uniform vec4 grid;      // e0rel, n1rel, step, nx
+uniform vec2 zinfo;     // zmin-ZR, zq
+uniform vec4 hole;      // e0,n1,e1,n0 (rel) of a loaded 1 m patch; disabled if e0>e1
+uniform float ve, psize, pxScale, tOff;
+uniform sampler2D aux, satC, satL, usg, satK, av26, av26q, av26t;
+out vec3 vCol;
+${COMMON}
+void main(){
+  if(position<.5){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=0.; return; }
+  int nx=int(grid.w);
+  int i=gl_VertexID % nx, j=gl_VertexID / nx;
+  float x=grid.x+(float(i)+.5)*grid.z, y=grid.y-(float(j)+.5)*grid.z;
+  if(hole.x<hole.z && x>hole.x && x<hole.z && y<hole.y && y>hole.w){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=0.; return; }
+  float zr=zinfo.x+(position-1.)*zinfo.y;
+  vec4 mv=modelViewMatrix*vec4(x, (zr+tOff)*ve, -y, 1.);
+  gl_Position=projectionMatrix*mv;
+  ivec2 ij=ivec2(i,j);
+  vec3 a=texelFetch(aux, ij, 0).rgb;
+  float slope=a.g*90.;
+  float sf=1.+min(2.5, tan(radians(min(slope,80.)))*ve*.7); // fatter points on steep faces close gaps
+  gl_PointSize=clamp(1.35*psize*grid.z*sf*pxScale/max(-mv.z,1.), 1., 64.);
+  vec2 guv=vec2((x-ovr.x)/ovr.z, (ovr.y-y)/ovr.w);
+  vec3 sk=texelFetch(satK,ij,0).rgb, st=texelFetch(satC,ij,0).rgb;
+  vCol=finalCol(satSrc==1 && dot(sk,vec3(1.))>.09 ? sk : st, a.r, slope, a.b*255., texelFetch(usg,ij,0).r*255., zr+900., guv, texelFetch(satL,ij,0).rgb, texelFetch(av26,ij,0), texelFetch(av26q,ij,0).rgb, texelFetch(av26t,ij,0).rgb);
+}`;
+const FS = `precision highp float; uniform float tAlpha; in vec3 vCol; out vec4 o; void main(){ o=vec4(vCol,tAlpha); }`;
+const unitCol = [[.55,.55,.55],[.93,.88,.66],[.55,.76,.45],[.45,.62,.85],[.85,.55,.38],[.72,.46,.74],[.92,.52,.56]].map(c => new THREE.Color(...c));
+const UNIT_NAMES = ['unmapped', 'Qa alluvium', 'Tbu upper Barstow', 'Tbm middle Barstow', 'Tbc', 'Tp Pickhandle', 'Gr granitic'];
+const clouds = new Map();
+let mode = -1, psize = 1.2, bandS = 5;
+const IMG = { bright: 0, contr: 1, satur: 1, hsK: 1 };
+const AVS = { lo: 0.01, hi: 0.045, fade: 1, mask: 3, ep: 0 };
+const EPS = ['26', '25', 'chg']; // file suffixes for Nov 2026, Aug 2025, change
+const LAY = { satSrc: 0, satOn: 1, modeOp: .6, uOn: 0, uOp: .5, gOn: 0, gOp: .5, satShade: .2 };
+let TOFF = 0, STYLE = 'surface';
+const GT = {}; // per-grid textures: aux, auxL, satC, satL, usg
+const SZ = { line: 1.3, icon: 1, text: 11 };
+let LIFT = 0;
+const BD = { on: 0, band: 0, op: 0.75, thr: 0.5 };
+const pxScale = () => renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+const Z = {}; // height arrays for picking
+
+async function zpng(url, g) { // heights packed as RGB PNG: v = R*256 + G
+  const b = await (await fetch(url)).blob();
+  const bmp = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const cv = document.createElement('canvas'); cv.width = g.nx; cv.height = g.ny;
+  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(bmp, 0, 0);
+  const px = cx.getImageData(0, 0, g.nx, g.ny).data; const q = new Uint16Array(g.nx * g.ny);
+  for (let k = 0; k < q.length; k++) q[k] = (px[k * 4] << 8) | px[k * 4 + 1];
+  bmp.close && bmp.close(); return q;
+}
+function commonU() {
+  return { mode: { value: mode }, ovOn: { value: BD.on }, ovBand: { value: BD.band }, ovOp: { value: BD.op }, ovThr: { value: BD.thr },
+    satOn: { value: LAY.satOn }, satSrc: { value: LAY.satSrc }, uOn: { value: LAY.uOn }, gOn: { value: LAY.gOn }, avLo: { value: AVS.lo }, avHi: { value: AVS.hi }, avFade: { value: AVS.fade }, avMask: { value: AVS.mask }, avEp: { value: AVS.ep }, modeOp: { value: LAY.modeOp }, uOp: { value: LAY.uOp }, gOp: { value: LAY.gOp }, satShade: { value: LAY.satShade },
+    bandS: { value: bandS }, bright: { value: IMG.bright }, contr: { value: IMG.contr }, satur: { value: IMG.satur }, hsK: { value: IMG.hsK },
+    ovr: { value: new THREE.Vector4(...ovRect) }, avBD: { value: AV.bd || blank }, avTC: { value: AV.tc || blank }, unitCol: { value: unitCol }, tOff: { value: TOFF }, ve: { value: VE }, tAlpha: { value: 1 } };
+}
+function setGridTex(name, key, t) {
+  GT[name][key] = t; const c = clouds.get(name); if (c && c.material.uniforms[key]) c.material.uniforms[key].value = t;
+  const m = MESH[name]; if (m && m !== 1 && key !== 'satC' && m.material.uniforms[key]) m.material.uniforms[key].value = t;
+}
+async function loadAv26(name) {
+  const clay = mode >= 18 && mode <= 20, sx = clay ? '26' : EPS[AVS.ep], key = sx + (clay ? 'c' : '');
+  if (GT[name].avLoading === key) return; GT[name].avLoading = key;
+  if ((sx !== '26' || clay) && !/^(overview|AOI[1-4])$/.test(name)) return;
+  const [a, q, t] = await Promise.all([tex(`data/${name}_av${sx}.png`, true), tex(clay ? `data/${name}_avclay.png` : `data/${name}_av${sx}q.png`, true), tex(`data/${name}_av${sx}tc.jpg`)]);
+  if (GT[name].avLoading !== key) return; // epoch or layer changed while loading
+  const aL = a.clone(); aL.minFilter = aL.magFilter = THREE.LinearFilter; aL.needsUpdate = true;
+  setGridTex(name, 'av26', a); setGridTex(name, 'av26L', aL); setGridTex(name, 'av26q', q); setGridTex(name, 'av26t', t);
+}
+function needAv26() { for (const k of clouds.keys()) loadAv26(k); }
+async function loadCalK(name) { if (GT[name].calLoading) return; GT[name].calLoading = 1; setGridTex(name, 'satK', await tex(`data/${name}_cal.jpg`)); }
+async function loadUsgs(name) { if (GT[name].usgLoading) return; GT[name].usgLoading = 1; setGridTex(name, 'usg', await tex(`data/${name}_usgs.png`, true)); }
+async function loadCloud(g) {
+  if (clouds.has(g.name)) return clouds.get(g.name);
+  busy(`Loading ${g.label}: ${(g.npts / 1e6).toFixed(1)} M points…`);
+  const [q, aux] = await Promise.all([zpng(`data/${g.name}_z.png`, g), tex(`data/${g.name}_aux.png`, true)]);
+  Z[g.name] = { g, q };
+  const auxL = aux.clone(); auxL.minFilter = auxL.magFilter = THREE.LinearFilter; auxL.needsUpdate = true;
+  GT[g.name] = { aux, auxL, satC: blank, satL: blank, usg: blank, satK: blank, av26: blank, av26L: blank, av26q: blank, av26t: blank };
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(q, 1));
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+  const mat = new THREE.RawShaderMaterial({
+    glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS,
+    uniforms: {
+      grid: { value: new THREE.Vector4(g.e0 - E0, g.n1 - N0, g.step, g.nx) },
+      zinfo: { value: new THREE.Vector2(g.zmin - ZR, g.zq) },
+      hole: { value: new THREE.Vector4(1, 0, 0, 0) }, ovr: { value: new THREE.Vector4(...ovRect) },
+      psize: { value: psize }, pxScale: { value: pxScale() },
+      aux: { value: aux }, satC: { value: blank }, satL: { value: blank }, usg: { value: blank }, satK: { value: blank }, av26: { value: blank }, av26q: { value: blank }, av26t: { value: blank }, ...commonU()
+    }
+  });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false;
+  scene.add(pts); clouds.set(g.name, pts); busy(''); if (LAY.satOn) satCal(g.name); if (LAY.satSrc === 1) loadCalK(g.name); if (mode === 9) satLive(g.name); if (LAY.gOn) loadUsgs(g.name); if (mode >= 10) loadAv26(g.name); return pts;
+}
+// ---------- satellite drape ----------
+const SAT = { live: {}, cal: {}, liveProv: '' };
+async function satCal(name) { if (SAT.cal[name]) return; SAT.cal[name] = 1; const t = await tex(`data/${name}_sat.jpg`, true); SAT.cal[name] = t; setGridTex(name, 'satC', t); }
+const PROV = [
+  { name: 'USGS Imagery Only (NAIP; public domain)', max: 16, url: (z, x, y) => `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}` },
+  { name: 'Esri World Imagery (© Esri, Maxar, Earthstar Geographics)', max: 19, url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}` }];
+const lon2x = (lon, z) => (lon + 180) / 360 * 2 ** z, lat2y = (lat, z) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z; };
+const loadImg = u => new Promise((ok, no) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = no; im.src = u; });
+async function liveFor(g, P) {
+  const z = Math.min(P.max, g.step > 2 ? 15 : 17);
+  const E1 = g.e0 + g.nx * g.step, S1 = g.n1 - g.ny * g.step;
+  const ll = [[g.e0, g.n1], [E1, g.n1], [g.e0, S1], [E1, S1]].map(([e, n]) => utmToLL(e, n));
+  const x0 = Math.floor(lon2x(Math.min(...ll.map(p => p[1])), z)), x1 = Math.floor(lon2x(Math.max(...ll.map(p => p[1])), z));
+  const y0 = Math.floor(lat2y(Math.max(...ll.map(p => p[0])), z)), y1 = Math.floor(lat2y(Math.min(...ll.map(p => p[0])), z));
+  const cv = document.createElement('canvas'); cv.width = (x1 - x0 + 1) * 256; cv.height = (y1 - y0 + 1) * 256;
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  const jobs = []; for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) jobs.push(loadImg(P.url(z, x, y)).then(im => cx.drawImage(im, (x - x0) * 256, (y - y0) * 256)));
+  await Promise.all(jobs);
+  const src = cx.getImageData(0, 0, cv.width, cv.height).data; // throws if the tiles were not CORS-clean
+  const out = new Uint8Array(g.nx * g.ny * 4), K = 8, ex = Math.ceil(g.nx / K) + 1, ey = Math.ceil(g.ny / K) + 1;
+  const LX = new Float64Array(ex * ey), LY = new Float64Array(ex * ey); // mercator pixel coords on a coarse lattice
+  for (let b = 0; b < ey; b++) for (let a = 0; a < ex; a++) { const [la, lo] = utmToLL(g.e0 + (a * K + .5) * g.step, g.n1 - (b * K + .5) * g.step); LX[b * ex + a] = (lon2x(lo, z) - x0) * 256; LY[b * ex + a] = (lat2y(la, z) - y0) * 256; }
+  for (let j = 0; j < g.ny; j++) { const b = Math.floor(j / K), v = (j - b * K) / K;
+    for (let i = 0; i < g.nx; i++) { const a = Math.floor(i / K), u = (i - a * K) / K, k = b * ex + a;
+      const px = (LX[k] * (1 - u) + LX[k + 1] * u) * (1 - v) + (LX[k + ex] * (1 - u) + LX[k + ex + 1] * u) * v;
+      const py = (LY[k] * (1 - u) + LY[k + 1] * u) * (1 - v) + (LY[k + ex] * (1 - u) + LY[k + ex + 1] * u) * v;
+      const s = (Math.min(cv.height - 1, Math.max(0, py | 0)) * cv.width + Math.min(cv.width - 1, Math.max(0, px | 0))) * 4, o = (j * g.nx + i) * 4;
+      out[o] = Math.max(1, src[s]); out[o + 1] = src[s + 1]; out[o + 2] = src[s + 2]; out[o + 3] = 255; } }
+  const t = new THREE.DataTexture(out, g.nx, g.ny, THREE.RGBAFormat); t.flipY = false; t.needsUpdate = true; return t;
+}
+async function satLive(name) {
+  if (SAT.live[name]) return; SAT.live[name] = 1;
+  const g = G.grids.find(x => x.name === name);
+  for (const P of PROV) {
+    busy(`Loading live satellite (${P.name.split(' (')[0]})…`);
+    try { const t = await liveFor(g, P); SAT.live[name] = t; setGridTex(name, 'satL', t); SAT.liveProv = P.name; busy(''); updSatLeg(); return; }
+    catch (e) { console.warn('satellite provider failed', P.name, e); }
+  }
+  busy(''); SAT.live[name] = 0; SAT.liveProv = 'blocked'; updSatLeg();
+}
+const MESH = {}; let HI = null;
+const meshVS = `precision highp float; in vec3 position; in vec2 uv; uniform mat4 modelViewMatrix, projectionMatrix; uniform float ve, tOff;
+out vec2 vUv; out vec2 vXY; out float vZ; void main(){ vUv=uv; vXY=position.xz; vZ=position.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x, (position.y+tOff)*ve, position.z, 1.); }`;
+const meshFS = `precision highp float; precision highp int; in vec2 vUv; in vec2 vXY; in float vZ;
+uniform sampler2D map, aux, auxL, satL, usg, satK, av26, av26L, av26q, av26t; uniform vec4 hole, grid; uniform vec2 gsz; uniform float tAlpha;
+${COMMON}
+out vec4 o; void main(){ float n=-vXY.y;
+ if(hole.x<hole.z && vXY.x>hole.x && vXY.x<hole.z && n<hole.y && n>hole.w) discard;
+ vec2 gu=vec2((vXY.x-grid.x)/gsz.x, (grid.y-n)/gsz.y);
+ vec2 guv=vec2((vXY.x-ovr.x)/ovr.z, (ovr.y-n)/ovr.w);
+ vec4 aL=texture(auxL,gu);
+ vec3 sk=texture(satK,gu).rgb;
+ o=vec4(finalCol(satSrc==1 && dot(sk,vec3(1.))>.09 ? sk : texture(map,vUv).rgb, aL.r, aL.g*90., texture(aux,gu).b*255., texture(usg,gu).r*255., vZ+900., guv, texture(satL,gu).rgb, vec4(texture(av26L,gu).rgb, texture(av26,gu).a), texture(av26q,gu).rgb, texture(av26t,gu).rgb),tAlpha); }`;
+async function buildMesh(name) {
+  if (MESH[name]) return MESH[name]; MESH[name] = 1;
+  HI ||= await (await fetch('data/hi.json')).json();
+  const { g, q } = Z[name], vs = 2, nxv = Math.floor((g.nx - 1) / vs) + 1, nyv = Math.floor((g.ny - 1) / vs) + 1, h = HI[name];
+  busy(`Building draped surface for ${g.label}…`);
+  const pos = new Float32Array(nxv * nyv * 3), uv = new Float32Array(nxv * nyv * 2), ok = new Uint8Array(nxv * nyv);
+  for (let b = 0; b < nyv; b++) for (let a = 0; a < nxv; a++) {
+    const i = a * vs, j = b * vs, v = q[j * g.nx + i], k = b * nxv + a;
+    const x = g.e0 + (i + .5) * g.step, y = g.n1 - (j + .5) * g.step;
+    pos[k * 3] = x - E0; pos[k * 3 + 1] = v ? g.zmin + (v - 1) * g.zq - ZR : 0; pos[k * 3 + 2] = -(y - N0); ok[k] = v ? 1 : 0;
+    uv[k * 2] = (i + .5) * g.step / (h.w * h.px); uv[k * 2 + 1] = (j + .5) * g.step / (h.h * h.px);
+  }
+  const idx = [];
+  for (let b = 0; b < nyv - 1; b++) for (let a = 0; a < nxv - 1; a++) { const k = b * nxv + a; if (ok[k] && ok[k + 1] && ok[k + nxv] && ok[k + nxv + 1]) idx.push(k, k + nxv, k + 1, k + 1, k + nxv, k + nxv + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+  const t = await tex(`data/${name}_hi.jpg`); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.needsUpdate = true;
+  const T_ = GT[name];
+  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: meshVS, fragmentShader: meshFS,
+    uniforms: { map: { value: t }, aux: { value: T_.aux }, auxL: { value: T_.auxL }, satL: { value: T_.satL }, usg: { value: T_.usg }, satK: { value: T_.satK }, av26: { value: T_.av26 }, av26L: { value: T_.av26L }, av26q: { value: T_.av26q }, av26t: { value: T_.av26t },
+      hole: { value: new THREE.Vector4(1, 0, 0, 0) }, grid: { value: new THREE.Vector4(g.e0 - E0, g.n1 - N0, g.step, g.nx) }, gsz: { value: new THREE.Vector2(g.nx * g.step, g.ny * g.step) }, ...commonU() } });
+  const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.visible = false; scene.add(m); MESH[name] = m; busy(''); return m;
+}
+function updSurface() {
+  const use = STYLE === 'surface';
+  for (const [k, c] of clouds) {
+    const want = k === 'overview' || k === activePatch;
+    const ready = MESH[k] && MESH[k] !== 1;
+    c.visible = want && (!use || !ready);
+    if (use && want && !MESH[k] && Z[k]) buildMesh(k).then(updSurface);
+    if (MESH[k] && MESH[k] !== 1) { MESH[k].visible = want && use; MESH[k].material.uniforms.hole.value.copy(clouds.get(k).material.uniforms.hole.value); }
+  }
+}
+function needSat() { for (const k of clouds.keys()) { if (LAY.satOn) satCal(k); if (mode === 9) satLive(k); } }
+function updSatLeg() { if (mode !== 9) return; $('modeLeg').innerHTML = SAT.liveProv === 'blocked'
+  ? '<b style="color:#fa8c26">Live imagery could not load.</b> The claude.ai page blocks outside images; open the downloaded HTML file with internet access. The satellite basemap stays underneath.'
+  : `Live web imagery: ${SAT.liveProv || 'loading…'}. Needs internet. Draped over the basemap at the layer opacity.`; }
+function allMats() { return [...[...clouds.values()].map(c => c.material), ...Object.values(MESH).filter(m => m && m !== 1).map(m => m.material)]; }
+function setU(k, v) { for (const m of allMats()) if (m.uniforms[k]) m.uniforms[k].value = v; }
+
+// ---------- heights (for picking + overlays) ----------
+function hAt(g, q, e, n) {
+  const i = Math.floor((e - g.e0) / g.step), j = Math.floor((g.n1 - n) / g.step);
+  if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) return NaN;
+  const v = q[j * g.nx + i]; return v ? g.zmin + (v - 1) * g.zq : NaN;
+}
+let activePatch = null;
+function heightAt(e, n) {
+  if (activePatch && Z[activePatch]) { const z = hAt(Z[activePatch].g, Z[activePatch].q, e, n); if (!isNaN(z)) return z; }
+  return hAt(OV, Z.overview.q, e, n);
+}
+function auxAt(e, n) { return null; }
+
+// ---------- overlays ----------
+const D = await (await fetch('data/overlays.json')).json();
+// this build is trimmed to AOI 1–4
+const KEEP_AOI = ['AOI1', 'AOI2', 'AOI3', 'AOI4'];
+D.aois = D.aois.filter(a => KEEP_AOI.includes(a.name));
+if (D.rtk) D.rtk = D.rtk.filter(r => !r.aoi || KEEP_AOI.includes(r.aoi));
+const X = await (await fetch('data/extra.json')).json();
+const groups = {};
+const mkGroup = k => (groups[k] = new THREE.Group(), scene.add(groups[k]), groups[k]);
+['mh', 'la', 'aoi', 'mis', 'rtk', 'tr', 'gaia'].forEach(mkGroup);
+const pickables = []; // {pos:()=>Vector3, kind, data, visible:()=>bool}
+
+function liColor(li) {
+  if (li == null) return new THREE.Color(0.6, 0.6, 0.6);
+  const t = Math.min(1, Math.max(0, (Math.log10(li) - Math.log10(30)) / (3 - Math.log10(30))));
+  // viridis-like
+  const st = [[.27,.00,.33],[.23,.32,.55],[.13,.57,.55],[.37,.79,.38],[.99,.91,.15]];
+  const f = t * 4, k = Math.min(3, Math.floor(f)), u = f - k;
+  return new THREE.Color(...st[k].map((v, i) => v + (st[k + 1][i] - v) * u));
+}
+$('libar').style.background = 'linear-gradient(90deg,#440054,#3b528c,#21918c,#5ec962,#fde725)';
+
+const markerVS = `
+precision highp float;
+in vec3 position; in vec3 color;
+uniform mat4 modelViewMatrix, projectionMatrix; uniform float ve, size, lift;
+out vec3 vC;
+void main(){ vec4 mv=modelViewMatrix*vec4(position.x,(position.y)*ve+lift,position.z,1.); gl_Position=projectionMatrix*mv; gl_PointSize=size; vC=color; }`;
+const markerFS = (shape) => `
+precision highp float; in vec3 vC; out vec4 o;
+void main(){ vec2 p=gl_PointCoord*2.-1.; float r=${shape === 'circle' || shape === 'ring' ? 'length(p)' : shape === 'tri' ? 'max(abs(p.x)*1.15+p.y*.6, -p.y)' : shape === 'diamond' ? 'abs(p.x)+abs(p.y)' : 'max(abs(p.x),abs(p.y))'};
+ ${shape === 'ring' ? 'if(r<.66) discard;' : ''}
+ if(r>1.) discard; float edge=r>${shape === 'ring' ? '.95' : '.72'}?1.:0.; o=vec4(mix(vC,vec3(.05),edge),1.); }`;
+function markers(list, shape, size, group, colorFn, lift = 3) {
+  const pos = new Float32Array(list.length * 3), col = new Float32Array(list.length * 3);
+  list.forEach((s, k) => { pos.set([s.e - E0, s.z - ZR, -(s.n - N0)], k * 3); col.set(colorFn(s).toArray(), k * 3); });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: markerVS, fragmentShader: markerFS(shape),
+    uniforms: { ve: { value: VE }, size: { value: size * SZ.icon * renderer.getPixelRatio() }, lift: { value: lift } }, depthTest: true });
+  mat.userData.base = size;
+  const p = new THREE.Points(geo, mat); p.frustumCulled = false; p.renderOrder = 5; group.add(p); return p;
+}
+const markerSets = [];
+const mhS = D.samples.filter(s => s.set === 'MH26'), laS = D.samples.filter(s => s.set === 'LiAm');
+markerSets.push(markers(mhS, 'circle', 13, groups.mh, s => liColor(s.li)));
+markerSets.push(markers(laS, 'square', 11, groups.la, s => liColor(s.li)));
+mhS.forEach(s => pickables.push({ kind: 'sample', d: s, g: 'mh', lift: 3 }));
+laS.forEach(s => pickables.push({ kind: 'sample', d: s, g: 'la', lift: 3 }));
+
+// lines (draped / 3D). Store raw xyz and rebuild on VE change.
+const lineObjs = [];
+const lineRes = new THREE.Vector2(innerWidth, innerHeight);
+function polyline(pts, color, group, opts = {}) {
+  const geo = new LineSegmentsGeometry();
+  const mat = new LineMaterial({ color: opts.colors ? 0xffffff : color, vertexColors: !!opts.colors, linewidth: (opts.w || 1.5) * SZ.line,
+    transparent: !!opts.opacity, opacity: opts.opacity || 1, worldUnits: false, depthTest: opts.depthTest !== false });
+  mat.resolution = lineRes;
+  const L = new LineSegments2(geo, mat); L.frustumCulled = false; L.renderOrder = 4;
+  const o = { L, pts, lift: opts.lift ?? 1.5, seg: !!opts.segments, w: opts.w || 1.5, colors: opts.colors, tag: opts.tag, lf: !!opts.lf };
+  lineObjs.push(o); group.add(L); updLine(o); if (o.colors) setLineColors(o, o.colors); return o;
+}
+function segIdx(o) { const n = o.pts.length, idx = []; if (o.seg) for (let k = 0; k + 1 < n; k += 2) idx.push(k, k + 1); else for (let k = 0; k + 1 < n; k++) idx.push(k, k + 1); return idx; }
+function updLine(o) {
+  const idx = o._idx || (o._idx = segIdx(o)); const a = new Float32Array(idx.length * 3);
+  idx.forEach((k, m) => { const p = o.pts[k]; const up = (o.lf ? LIFT : 0) + (o.tag === 'stem' && (k % 2) ? LIFT : 0); a[m * 3] = p[0] - E0; a[m * 3 + 1] = (p[2] - ZR) * VE + o.lift + up; a[m * 3 + 2] = -(p[1] - N0); });
+  o.L.geometry.setPositions(a);
+  if (o._col) o.L.geometry.setColors(o._col);
+}
+function setLineColors(o, cols) { const idx = o._idx || (o._idx = segIdx(o)); const c = new Float32Array(idx.length * 3); idx.forEach((k, m) => c.set(cols[k], m * 3)); o._col = c; o.L.geometry.setColors(c); }
+function setLineWidths() { lineObjs.forEach(o => o.L.material.linewidth = o.w * SZ.line); }
+
+// traces
+const trCol = { 'skyline tuff': 0xffb347, fault: 0xff5a5a, syncline: 0xc88cff, 'Rhyolite Ignimbrite': 0xff8fd0 };
+D.traces.forEach(t => polyline(t.pts, trCol[t.kind] ?? 0xffffff, groups.tr, { lift: 2, w: 2.2, lf: true }));
+D.tracks.forEach(t => polyline(t.pts, 0xd8dde6, groups.gaia, { lift: 1.5, opacity: .7, w: 1.3, lf: true }));
+// AOIs
+D.aois.forEach(a => {
+  polyline(a.edge, 0xffe066, groups.aoi, { lift: 2.5, w: 2, lf: true });
+  const cx = a.corners.reduce((s, c) => s + c[0], 0) / 4, cy = a.corners.reduce((s, c) => s + c[1], 0) / 4;
+  a.cx = cx; a.cy = cy;
+});
+// missions
+const misLines = [];
+const GRN = [.31, .82, .48], RED = [1, .3, .3];
+D.missions.forEach(m => {
+  const o = polyline(m.path, 0, groups.mis, { colors: m.vis.map(v => v ? GRN : RED), lift: 0, w: 1.4 });
+  // waypoint drop lines
+  const seg = []; m.wp.forEach(w => { seg.push([w[0], w[1], w[2]]); seg.push([w[0], w[1], heightAt0(w[0], w[1])]); });
+  polyline(seg, 0x9fe3ff, groups.mis, { segments: true, opacity: .3, lift: 0, w: .8, tag: 'drop' });
+  misLines.push({ m, o });
+});
+function heightAt0(e, n) { return 900; } // replaced after overview loads
+function setLOS(which) { misLines.forEach(({ m, o }) => { const v = which === 'obs' ? m.obs_vis_arr : m.vis; setLineColors(o, v.map(x => x ? GRN : RED)); }); }
+const toList = D.missions.map(m => ({ e: m.wp[0][0], n: m.wp[0][1], z: m.g0, m }));
+const obsList = D.missions.filter(m => Math.hypot(m.obs[0] - m.wp[0][0], m.obs[1] - m.wp[0][1]) > 5).map(m => ({ e: m.obs[0], n: m.obs[1], z: m.obs[2], m }));
+markerSets.push(markers(toList, 'tri', 13, groups.mis, () => new THREE.Color(1, 1, 1), 2));
+markerSets.push(markers(obsList, 'tri', 11, groups.mis, () => new THREE.Color(.35, .9, 1), 2));
+toList.forEach(s => pickables.push({ kind: 'takeoff', d: s, g: 'mis', lift: 2 }));
+obsList.forEach(s => pickables.push({ kind: 'observer', d: s, g: 'mis', lift: 2 }));
+// RTK
+const rtkBase = D.rtk.map(r => ({ ...r.base, aoi: r.aoi, r }));
+const rtkPts = D.rtk.flatMap(r => r.points.map(p => ({ ...p, aoi: r.aoi, base: r.base })));
+markerSets.push(markers(rtkBase, 'tri', 17, groups.rtk, () => new THREE.Color(1, .82, .29), 3));
+markerSets.push(markers(rtkPts.filter(p => p.role === 'GCP'), 'square', 10, groups.rtk, () => new THREE.Color(1, .23, .19), 1.5));
+markerSets.push(markers(rtkPts.filter(p => p.role !== 'GCP'), 'circle', 10, groups.rtk, () => new THREE.Color(.23, .63, 1), 1.5));
+rtkBase.forEach(s => pickables.push({ kind: 'base', d: s, g: 'rtk', lift: 3 }));
+rtkPts.forEach(s => pickables.push({ kind: 'gcp', d: s, g: 'rtk', lift: 1.5 }));
+D.rtk.forEach(r => { const seg = []; const cols = []; r.points.forEach(p => { seg.push([r.base.e, r.base.n, r.base.z + 2]); seg.push([p.e, p.n, p.z + 2]); const c = p.base_los ? [1, .82, .29] : [.6, .35, .3]; cols.push(c, c); });
+  polyline(seg, 0, groups.rtk, { segments: true, colors: cols, opacity: .55, lift: 0, w: 1 }); });
+
+// ---------- labels ----------
+const labelsEl = $('labels'); const labels = [];
+function addLabel(text, cls, e, n, z, lift, group) { const el = document.createElement('div'); el.className = 'lb ' + cls; el.textContent = text; labelsEl.appendChild(el); labels.push({ el, e, n, z, lift, group }); return labels.at(-1); }
+D.aois.forEach(a => { a.lab = addLabel(a.name, 'aoi', a.cx, a.cy, null, 25, 'aoi'); });
+const sampleLabels = D.samples.map(s => addLabel(s.id.replace(/MH26-Mud-0?/, 'Mud '), '', s.e, s.n, s.z, 5, s.set === 'MH26' ? 'mhLab' : 'laLab'));
+rtkBase.forEach(b => { b.lab = addLabel(b.aoi + ' RTK base', 'rt', b.e, b.n, b.z, 6, 'rtkLab'); });
+rtkPts.forEach(p => { p.lab = addLabel(p.id.split('-')[1], 'rt', p.e, p.n, p.z, 4, 'rtkLab'); p.lab.aoi = p.aoi; });
+rtkBase.forEach(b => b.lab.aoi = b.aoi);
+addLabel('Car park (Day 1)', 'ms', D.car[0], D.car[1], D.car[2], 4, 'tr');
+X.bedding.forEach(b => addLabel(`${b.dip}°`, 'bed' + (b.yr === 2026 ? ' b26' : ''), b.e, b.n, b.z, 4, 'bedLab'));
+X.targets.forEach(t => addLabel(t.id, 'tg', t.e, t.n, t.z, 7, 'tgt'));
+X.sections.forEach(sc => { addLabel(sc.name, 'sec', sc.a[0], sc.a[1], null, 8, 'sec'); addLabel(sc.name + '′', 'sec', sc.b[0], sc.b[1], null, 8, 'sec'); });
+const vis = { x3: true, mh: true, la: true, aoi: true, mis: true, rtk: true, tr: true, gaia: false, mhLab: false, laLab: false, bed: true, bedLab: false, pme: false, pus: false, sec: true, tgt: true, unp: false };
+const tmpV = new THREE.Vector3();
+const LF_LAB = new Set(['aoi', 'bedLab', 'sec', 'ua']);
+function updLabels() {
+  const w = innerWidth, h = innerHeight;
+  for (const L of labels) {
+    const on = L.group === 'bedLab' ? vis.bed && vis.bedLab : L.group === 'rtkLab' ? vis.rtk && L.aoi === activePatch : L.group === 'mhLab' ? vis.mh && vis.mhLab : L.group === 'laLab' ? vis.la && vis.mhLab : vis[L.group];
+    if (!on) { L.el.style.display = 'none'; continue; }
+    const z = L.z ?? heightAt(L.e, L.n);
+    tmpV.set(L.e - E0, (z - ZR) * VE + L.lift + (LF_LAB.has(L.group) ? LIFT : 0), -(L.n - N0)).project(camera);
+    if (tmpV.z > 1 || Math.abs(tmpV.x) > 1.1 || Math.abs(tmpV.y) > 1.1) { L.el.style.display = 'none'; continue; }
+    L.el.style.display = 'block'; L.el.style.left = ((tmpV.x + 1) / 2 * w) + 'px'; L.el.style.top = ((1 - tmpV.y) / 2 * h) + 'px';
+  }
+}
+
+// ---------- extra layers from posters + notes ----------
+['bed', 'pme', 'pus', 'sec', 'tgt', 'unp'].forEach(mkGroup);
+// bedding glyphs (strike line + dip tick), rebuilt as you zoom so they stay readable
+const bedCols = [], bedPts = [];
+X.bedding.forEach(b => { const c = b.yr === 2025 ? [.35, .82, 1] : [1, .65, .3]; for (let k = 0; k < 4; k++) { bedPts.push([b.e, b.n, b.z]); bedCols.push(c); } });
+const bedLine = polyline(bedPts, 0, groups.bed, { segments: true, colors: bedCols, lift: 3, w: 3, lf: true });
+const bedStem = polyline(X.bedding.flatMap(b => [[b.e, b.n, b.z], [b.e, b.n, b.z]]), 0xbfefff, groups.bed, { segments: true, lift: 3, w: .9, opacity: .55, tag: 'stem' }); bedStem.L.visible = false;
+let bedScale = 0;
+function buildBedding(L) {
+  if (Math.abs(L - bedScale) / Math.max(bedScale, 1) < 0.25) return; bedScale = L;
+  X.bedding.forEach((b, i) => {
+    const st = (b.daz - 90) * Math.PI / 180, dp = b.daz * Math.PI / 180, sx = Math.sin(st), sy = Math.cos(st), dx = Math.sin(dp), dy = Math.cos(dp);
+    const P = bedLine.pts, k = i * 4;
+    P[k] = [b.e - sx * L, b.n - sy * L, b.z]; P[k + 1] = [b.e + sx * L, b.n + sy * L, b.z];
+    P[k + 2] = [b.e, b.n, b.z]; P[k + 3] = [b.e + dx * L * .5, b.n + dy * L * .5, b.z];
+  });
+  updLine(bedLine);
+}
+X.bedding.forEach(b => pickables.push({ kind: 'bed', d: b, g: 'bed', lift: 2.5, lf: true }));
+// unit outlines
+X.poly_me.forEach(p => polyline(p.pts, unitCol[UNIT_NAMES.findIndex(n => n.startsWith(p.unit))] ?? 0xffffff, groups.pme, { lift: 2, w: 1.6, lf: true }));
+X.poly_usgs.forEach(p => polyline(p.pts, 0xf2f2f2, groups.pus, { lift: 2.2, w: 1.1, opacity: .8, lf: true }));
+// sections
+X.sections.forEach(sc => polyline(sc.pts, 0xffffff, groups.sec, { lift: 3, w: 3, lf: true }));
+markerSets.push(markers(X.ties, 'diamond', 11, groups.sec, () => new THREE.Color(1, .95, .55), 3));
+X.ties.forEach(t => pickables.push({ kind: 'tie', d: t, g: 'sec', lift: 3 }));
+X.sections.forEach(sc => [[sc.a, sc.name], [sc.b, sc.name + '′']].forEach(([p, nm]) => pickables.push({ kind: 'section', d: { e: p[0], n: p[1], z: heightAt0(p[0], p[1]), sc, nm }, g: 'sec', lift: 3 })));
+// validation targets
+const TCOL = { 'clear Mg-smectite': [1, .24, .94], 'high Mg-OH': [1, .69, 0], 'mid Mg-OH': [.31, .76, .97], 'low Mg-OH': [.63, .63, .63] };
+markerSets.push(markers(X.targets, 'diamond', 15, groups.tgt, t => new THREE.Color(...TCOL[t.cls]), 4));
+X.targets.forEach(t => pickables.push({ kind: 'target', d: t, g: 'tgt', lift: 4 }));
+// unpaired Li-Am (calibration pairs still needed)
+markerSets.push(markers(X.unpaired, 'ring', 21, groups.unp, () => new THREE.Color(1, .54, .12), 3));
+['pme', 'pus', 'unp'].forEach(k => groups[k].visible = false);
+$('cpTgt').onclick = () => copy(X.csv_targets);
+
+// ---------- UI ----------
+$('mrBtn').onclick = () => { const h = $('mr').classList.toggle('hide'); $('mrBtn').classList.toggle('on', !h); $('mrBtn').textContent = h ? 'ⓘ Methods & references ▾' : 'ⓘ Methods & references ▴'; };
+const LEG = {
+  '-1': '',
+  0: '', 1: '',
+  2: '<span><span class="sw" style="background:#40cc59"></span>&lt;5° GCP/landing</span><span><span class="sw" style="background:#f2d940"></span>5–15°</span><span><span class="sw" style="background:#fa8c26"></span>15–35°</span><span><span class="sw" style="background:#e62e26"></span>&gt;35° (needs obliques)</span>',
+  3: UNIT_NAMES.map((n, k) => k ? `<span><span class="sw" style="background:#${unitCol[k].getHexString()}"></span>${n}</span>` : '').join(''),
+  4: 'Each band depth stretched 2–98 %. Yellow = Mg-OH + carbonate, green = Mg-OH (Li-clay proxy), magenta/blue = Al-OH clays. 29 Aug 2025, 10.8 m pixels.',
+  5: 'AVIRIS-5 29 Aug 2025 true colour (10.8 m), draped on the lidar.',
+  6: '<span><span class="sw" style="background:#ff26d9"></span>clear Mg-smectite pixels (d231 ≥ p90 and Mg-index ≥ p75)</span>',
+  7: 'Alternating bands; dark contour every 5 bands.',
+  9: ''
+};
+function setMode(m) {
+  mode = +m; setU('mode', mode); $('mode').value = String(mode); $('modeLeg').innerHTML = mode >= 10 ? 'See the 🔬 AVIRIS 2026 box for the colour scale, range and masks.' : (LEG[mode] || '');
+  if (mode >= 10) { needAv26(); if (typeof avModeChanged === 'function') avModeChanged(); } $('bandRow').style.display = mode === 7 ? 'block' : 'none';
+  $('mopRow').style.display = LAY.satOn && mode >= 0 ? '' : 'none';
+  if (mode === 4 || mode === 5) needAviris(); if (mode === 9) { needSat(); updSatLeg(); }
+}
+$('mode').onchange = e => setMode(e.target.value);
+$('style').onchange = e => { STYLE = e.target.value; updSurface(); };
+$('satSrc').onchange = e => { LAY.satSrc = +e.target.value; setU('satSrc', LAY.satSrc); if (LAY.satSrc === 1) for (const k of clouds.keys()) loadCalK(k); };
+$('oSat').onchange = e => { LAY.satOn = e.target.checked ? 1 : 0; setU('satOn', LAY.satOn); if (LAY.satOn) needSat(); setMode(mode); };
+$('mop').oninput = e => { LAY.modeOp = +e.target.value; $('mopv').textContent = LAY.modeOp.toFixed(2); setU('modeOp', LAY.modeOp); };
+$('to').oninput = e => { TOFF = +e.target.value; $('tov').textContent = TOFF; setU('tOff', TOFF); };
+$('oUfill').onchange = e => { LAY.uOn = e.target.checked ? 1 : 0; setU('uOn', LAY.uOn); };
+$('uop').oninput = e => { LAY.uOp = +e.target.value; $('uopv').textContent = LAY.uOp.toFixed(2); setU('uOp', LAY.uOp); };
+$('oGfill').onchange = e => { LAY.gOn = e.target.checked ? 1 : 0; setU('gOn', LAY.gOn); if (LAY.gOn) for (const k of clouds.keys()) loadUsgs(k); };
+$('gop').oninput = e => { LAY.gOp = +e.target.value; $('gopv').textContent = LAY.gOp.toFixed(2); setU('gOp', LAY.gOp); };
+$('bs').oninput = e => { bandS = +e.target.value; $('bsv').textContent = bandS; setU('bandS', bandS); };
+$('ps').oninput = e => { psize = +e.target.value; $('psv').textContent = psize; setU('psize', psize); };
+$('ve').oninput = e => {
+  const old = VE; VE = +e.target.value; $('vev').textContent = VE; setU('ve', VE);
+  markerSets.forEach(p => p.material.uniforms.ve.value = VE); lineObjs.forEach(updLine); if (typeof placePanels === 'function') placePanels(); if (typeof rebuildB3 === 'function' && planeMesh) rebuildB3(false);
+  controls.target.y = controls.target.y / old * VE; camera.position.y = camera.position.y / old * VE;
+};
+const tog = (id, k, extra) => $(id).onchange = e => { vis[k] = e.target.checked; if (groups[k]) groups[k].visible = vis[k]; extra && extra(); };
+tog('oBed', 'bed'); tog('oBedLab', 'bedLab'); tog('oPme', 'pme'); tog('oPus', 'pus'); tog('oSec', 'sec'); tog('oTgt', 'tgt'); tog('oUnp', 'unp');
+tog('oMH', 'mh'); tog('oLA', 'la'); tog('oAOI', 'aoi'); tog('oMis', 'mis'); tog('oRTK', 'rtk'); tog('oTr', 'tr'); tog('oGaia', 'gaia'); tog('oLab', 'mhLab');
+groups.gaia.visible = false;
+$('losFrom').onchange = e => setLOS(e.target.value);
+
+function copy(txt) { navigator.clipboard.writeText(txt).then(() => { $('copied').textContent = 'Copied ✓'; setTimeout(() => $('copied').textContent = '', 2500); }, () => { $('copied').textContent = 'Copy blocked — select the text in the card'; showCard('<h3>CSV</h3><pre style="white-space:pre;font-size:10px;-webkit-user-select:text;user-select:text">' + txt + '</pre>'); }); }
+$('cpRTK').onclick = () => copy(D.csv_rtk); $('cpSt').onclick = () => copy(D.csv_stake);
+
+// AOI planning table
+const misByAoi = {}; D.missions.forEach(m => { const k = m.name.split('_')[0]; (misByAoi[k] ||= []).push(m); });
+$('aoiTable').innerHTML = '<table class="t">' + D.aois.map(a => {
+  const ms = misByAoi[a.name] || []; const r = D.rtk.find(x => x.aoi === a.name);
+  const los = ms.length ? Math.round(100 * ms.reduce((s, m) => s + m.vis_frac * m.path.length, 0) / ms.reduce((s, m) => s + m.path.length, 0)) : '–';
+  const far = Math.max(...ms.map(m => m.max_dist));
+  return `<tr><td><b style="color:#ffe066">${a.name}</b><br>${a.area_ha} ha</td><td>AVIRIS lines ${a.av_lines}, ${a.av_time} PST · ${ms.length} mission${ms.length > 1 ? 's' : ''} (${ms.reduce((s, m) => s + (m.est_min || 0), 0).toFixed(0)} min) · drone in view from WP1 ${los}% · farthest ${far} m · RTK base sees ${Math.round(r.base.vis * 100)}% · ${r.points.filter(p => p.role === 'GCP').length} GCP + ${r.points.filter(p => p.role !== 'GCP').length} check</td></tr>`;
+}).join('') + '</table>';
+$('about').innerHTML = `Terrain: USGS 3DEP 1 m DTM (CA SanBern EMRI 2 2021, via OpenTopography), NAD83 UTM 11N, NAVD88. One point per 4 m cell in the overview, every 1 m cell inside a loaded AOI patch. This is the bare-earth DTM rendered as points, not the raw classified returns.<br>
+Samples: ${mhS.length} MH26 (pLIBS field means, uncalibrated; phone GPS ≈ 7 m) and ${laS.length} Lithium Americas (ICP) inside the area. Markers sit 3 m above the ground.<br>
+Missions: Litchi CSVs from flight_plan_nov2026, drawn at their true altitude (WP1 ground + CSV altitude). Line of sight is computed against the 1 m DTM from a 1.7 m eye height; ridges block, vegetation is ignored. "Suggested observer" is the spot within ~400 m of the mission that sees the most of the path while keeping it within ~600 m.<br>
+RTK plan: base = high, flat (≤8°) spot within 250 m of each AOI that sees the most of the AOI from a 2 m antenna to a 2 m rover pole. GCPs/check points = the flattest spot (5 m mean slope) within 75 m of an evenly spread pattern (3×3 grid + 4 checks on big AOIs; 4 corners + centre + 2 checks on small ones), kept ≥60 m apart and inside the AOI. Check every site on the ground before placing a target. 7 of 81 sites are steeper than 10° (mostly AOI6, the cliff-face AOI); move those to the nearest flat bench in the field.<br>
+AVIRIS-5: 29 Aug 2025 scene (10.8 m, EPSG 32611 resampled onto the lidar grid). Acquisition times per AOI are from the 14 Nov 2026 flight log.`;
+
+// ---------- picking ----------
+const card = $('card');
+function showCard(html) { card.innerHTML = '<span class="x" id="cx">✕</span>' + html; card.classList.remove('hide'); $('cx').onclick = () => card.classList.add('hide'); }
+const fmt = (v, d = 0) => v == null || Number.isNaN(v) ? '–' : (+v).toFixed(d);
+function utmToLL(E, N) { // NAD83/GRS80 UTM zone 11 -> lat/lon
+  const a = 6378137, f = 1 / 298.257222101, k0 = .9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2), lon0 = -117 * Math.PI / 180;
+  const x = E - 500000, y = N, M = y / k0, mu = M / (a * (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256));
+  const e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+  const p1 = mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 * e1 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu) + (151 * e1 ** 3 / 96) * Math.sin(6 * mu) + (1097 * e1 ** 4 / 512) * Math.sin(8 * mu);
+  const C1 = ep2 * Math.cos(p1) ** 2, T1 = Math.tan(p1) ** 2, N1 = a / Math.sqrt(1 - e2 * Math.sin(p1) ** 2), R1 = a * (1 - e2) / (1 - e2 * Math.sin(p1) ** 2) ** 1.5, D_ = x / (N1 * k0);
+  const lat = p1 - (N1 * Math.tan(p1) / R1) * (D_ * D_ / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * ep2) * D_ ** 4 / 24 + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * ep2 - 3 * C1 * C1) * D_ ** 6 / 720);
+  const lon = lon0 + (D_ - (1 + 2 * T1 + C1) * D_ ** 3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * ep2 + 24 * T1 * T1) * D_ ** 5 / 120) / Math.cos(p1);
+  return [lat * 180 / Math.PI, lon * 180 / Math.PI];
+}
+let lastPick = null;
+function groundHit(cx, cy) {
+  const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1), camera);
+  const o = rc.ray.origin, d = rc.ray.direction;
+  for (let t = 0; t < 60000; t += (t < 2000 ? 1 : 3)) {
+    const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; const e = x + E0, n = -z + N0;
+    const h = heightAt(e, n); if (isNaN(h)) continue;
+    if (y <= (h + TOFF - ZR) * VE) return [e, n, h];
+  }
+  return null;
+}
+function slopeAt(e, n) { const s = activePatch && inPatch(e, n) ? 1 : 4; const dzx = heightAt(e + s, n) - heightAt(e - s, n), dzy = heightAt(e, n + s) - heightAt(e, n - s); return Math.atan(Math.hypot(dzx, dzy) / (2 * s)) * 180 / Math.PI; }
+function inPatch(e, n) { const g = Z[activePatch]?.g; return g && e >= g.e0 && e < g.e0 + g.nx && n <= g.n1 && n > g.n1 - g.ny; }
+const BDK = [['d231', '2025 Mg-OH (10.8 m)', '#5ec962'], ['d234', '2025 carbonate', '#ff6b6b'], ['d220', '2025 Al-OH', '#6aa8ff']];
+const pctl = {}; // percentile of each band depth among all samples
+function pctOf(k, v) { if (!pctl[k]) pctl[k] = D.samples.map(x => x[k]).filter(x => x != null).sort((a, b) => a - b); const a = pctl[k]; let i = 0; while (i < a.length && a[i] <= v) i++; return Math.round(100 * i / a.length); }
+const pct26 = {};
+function pctOf26(k, v) { if (!pct26[k]) pct26[k] = Object.values(AV26S).map(x => x[k]).filter(x => x != null).sort((a, b) => a - b); const a = pct26[k]; let i = 0; while (i < a.length && a[i] <= v) i++; return Math.round(100 * i / Math.max(1, a.length)); }
+function av26Rows(s) {
+  const v = AV26S[s.id];
+  if (!v) return '<tr><td>2026 AVIRIS</td><td class="small">no 2026 data here yet (scene not processed or outside the flight lines)</td></tr>';
+  const row = (lab, k, col) => { const p = pctOf26(k, v[k]); return `<tr><td>${lab}</td><td>${v[k].toFixed(3)}${k === 'd231' && v.sig != null ? ` <span class="small">± ${v.sig.toFixed(3)}</span>` : ''}<span class="bar"><i style="width:${p}%;background:${col}"></i></span> <span class="small">p${p}</span></td></tr>`; };
+  return row('<b>2026 Mg-OH</b>', 'd231', '#5ec962') + row('2026 carbonate', 'd234', '#ff6b6b') + row('2026 Al-OH', 'd220', '#6aa8ff')
+    + `<tr><td>2026 pixels</td><td class="small">${v.n} good 0.8 m pixels within 2 m · NDVI ${v.ndvi.toFixed(2)} · spread ±${v.sd.toFixed(3)}</td></tr>`;
+}
+function bdRows(s) {
+  if (s.d231 == null) return '<tr><td>AVIRIS-5</td><td>outside the scene</td></tr>';
+  return BDK.map(([k, lab, col]) => { const p = pctOf(k, s[k]); return `<tr><td>${lab}</td><td>${s[k].toFixed(3)}<span class="bar"><i style="width:${p}%;background:${col}"></i></span> <span class="small">p${p}</span></td></tr>`; }).join('')
+    + `<tr><td>2025 class</td><td>${s.av || '–'}${s.clear_frac != null ? ` · ${Math.round(s.clear_frac * 100)}% of 3×3 px clear Mg-smectite` : ''}</td></tr>`;
+}
+function bedHTML(b) { const st = (b.daz + 270) % 360; return `<h3>Bedding ${String(st).padStart(3, '0')}/${b.dip} <span class="small">(RHR strike/dip)</span></h3><table class="t"><tr><td>Dip direction</td><td>${b.daz}° · dip ${b.dip}°</td></tr><tr><td>Measured</td><td>FieldMove ${b.yr} · ${b.t}</td></tr><tr><td>Unit / label</td><td>${b.unit}${b.note ? ' · ' + b.note : ''}</td></tr><tr><td>Position</td><td>${fmt(b.e, 1)} E ${fmt(b.n, 1)} N · ${fmt(b.z, 1)} m</td></tr></table>`; }
+function tgtHTML(t) { return `<h3>${t.id} · suggested AVIRIS validation site</h3><table class="t"><tr><td>Class</td><td><b>${t.cls}</b> · ${t.aoi}</td></tr>
+  <tr><td>AVIRIS-5 depths</td><td>Mg-OH ${t.d231.toFixed(3)} · carb ${t.d234.toFixed(3)} · Al-OH ${t.d220.toFixed(3)}</td></tr>
+  <tr><td>Ground</td><td>${t.unit} · mean slope ${t.slope}° · ${t.steep}% of pixel >35° · nearest existing sample ${t.dsamp} m</td></tr>
+  <tr><td>Centre</td><td>${fmt(t.e, 1)} E ${fmt(t.n, 1)} N · ${fmt(t.z, 1)} m<br>${t.lat}, ${t.lon}</td></tr>
+  <tr><td>Protocol</td><td>RTK the pixel centre; 3 × 3 pLIBS grid at ~3.6 m spacing across the 10.8 m pixel; one composite bag for ICP/XRD; photo + bedding.</td></tr></table>`; }
+function tipHTML(s) {
+  if (s.kind === 'bed') return `<b class="h">Bedding ${String((s.d.daz + 270) % 360).padStart(3, '0')}/${s.d.dip}</b><div class="small">FieldMove ${s.d.yr} · ${s.d.unit}${s.d.note ? ' · ' + s.d.note : ''}</div>`;
+  if (s.kind === 'target') return `<b class="h">${s.d.id}</b> <span class="small">${s.d.cls} · ${s.d.aoi}</span><div class="small">Mg-OH ${s.d.d231.toFixed(3)} · ${s.d.unit} · slope ${s.d.slope}°</div>`;
+  s = s.d;
+  return `<b class="h">${s.id}</b><table>
+  <tr><td>Collected</td><td>${s.who || '–'}</td></tr>
+  <tr><td>Li</td><td><b>${fmt(s.li)} ppm</b> <span class="small">${s.li_kind}</span></td></tr>
+  ${s.mg ? `<tr><td>Mg</td><td>${fmt(s.mg / 1e4, 2)} wt% <span class="small">ICP</span></td></tr>` : ''}
+  ${av26Rows(s)}
+  ${bdRows(s)}
+  <tr><td>Unit</td><td>${s.unit}${s.rel_sky != null ? ` · ${s.rel_sky > 0 ? '+' : ''}${fmt(s.rel_sky)} m vs Skyline` : ''}</td></tr></table>`;
+}
+function sampleHTML(s) {
+  return `<h3>${s.id} <span class="small">${s.set === 'MH26' ? 'MH26 2026' : 'Lithium Americas'}</span></h3><table class="t">
+  <tr><td>Collected by</td><td>${s.who || '–'}</td></tr>
+  <tr><td>Li</td><td><b>${fmt(s.li)} ppm</b> (${s.li_kind})${s.mg ? ` · Mg ${fmt(s.mg / 1e4, 2)} wt%` : ''}</td></tr>
+  ${av26Rows(s)}
+  ${bdRows(s)}
+  <tr><td>Map unit</td><td>${s.unit}${s.area && s.area !== 'nan' ? ' · ' + s.area : ''}</td></tr>
+  ${s.rel_sky != null ? `<tr><td>vs Skyline tuff</td><td>${s.rel_sky > 0 ? '+' : ''}${fmt(s.rel_sky)} m${s.interval ? ' · ' + s.interval : ''}${s.conf ? ' (' + s.conf + ' conf.)' : ''}</td></tr>` : ''}
+  ${s.setting ? `<tr><td>pLIBS</td><td>${s.setting}</td></tr>` : ''}
+  <tr><td>Position</td><td>${s.lat.toFixed(6)}, ${s.lon.toFixed(6)}<br>${fmt(s.e, 1)} E ${fmt(s.n, 1)} N · ground ${fmt(s.z, 1)} m${s.gps ? ` · GPS ±${fmt(s.gps)} m` : ''}</td></tr>
+  ${s.desc && s.desc !== 'nan' ? `<tr><td>Notes</td><td>${s.desc}</td></tr>` : ''}</table>`;
+}
+function missionHTML(m, head) {
+  return `<h3>${head}</h3><table class="t"><tr><td>Mission</td><td><b>${m.name}</b> · ${m.kind} · ${m.len_km} km · ~${m.est_min} min</td></tr>
+  <tr><td>Takeoff (WP1)</td><td>${fmt(m.wp[0][0], 1)} E ${fmt(m.wp[0][1], 1)} N · ground ${fmt(m.g0, 1)} m. Litchi altitudes are relative to this point.</td></tr>
+  <tr><td>Drone in view</td><td>from WP1 <b>${Math.round(m.vis_frac * 100)}%</b> of the path (farthest ${m.max_dist} m) · from suggested observer <b>${Math.round(m.obs_vis * 100)}%</b> (farthest ${m.obs_max_dist} m)</td></tr>
+  <tr><td>Observer spot</td><td>${fmt(m.obs[0], 1)} E ${fmt(m.obs[1], 1)} N · ${fmt(m.obs[2], 1)} m (${utmToLL(m.obs[0], m.obs[1]).map(v => v.toFixed(6)).join(', ')})</td></tr>
+  <tr><td>Min. clearance</td><td>${m.min_agl} m above the 1 m DTM</td></tr></table>`;
+}
+function pickAt(cx, cy) {
+  let best = null, bd = 22 * 22;
+  for (const p of pickables) {
+    if (!vis[p.g]) continue;
+    tmpV.set(p.d.e - E0, (p.d.z - ZR) * VE + p.lift + (p.lf ? LIFT : 0), -(p.d.n - N0)).project(camera);
+    if (tmpV.z > 1) continue;
+    const sx = (tmpV.x + 1) / 2 * innerWidth, sy = (1 - tmpV.y) / 2 * innerHeight, d = (sx - cx) ** 2 + (sy - cy) ** 2;
+    if (d < bd) { bd = d; best = p; }
+  }
+  if (best) {
+    const d = best.d;
+    if (best.kind === 'sample') showCard(sampleHTML(d));
+    else if (best.kind === 'takeoff') showCard(missionHTML(d.m, 'Takeoff / WP1'));
+    else if (best.kind === 'observer') showCard(missionHTML(d.m, 'Suggested observer spot'));
+    else if (best.kind === 'bed') showCard(bedHTML(d));
+    else if (best.kind === 'target') showCard(tgtHTML(d));
+    else if (best.kind === 'tie') showCard(`<h3>${d.name}</h3><table class="t"><tr><td>Height</td><td>${d.rel > 0 ? '+' : ''}${d.rel} m relative to the Skyline tuff (B–B′ tie)</td></tr><tr><td>Position</td><td>${fmt(d.e, 1)} E ${fmt(d.n, 1)} N · ${fmt(d.z, 1)} m</td></tr></table>`);
+    else if (best.kind === 'section') showCard(`<h3>Cross section ${d.sc.name}–${d.sc.name}′ (end ${d.nm})</h3><div class="small" style="color:#cfd4dc">${d.sc.desc} True-scale section on poster 1 (panels D–E) and in Oct 2026 organized/cross_sections/.</div>`);
+    else if (best.kind === 'base') showCard(`<h3>${d.aoi} RTK base (candidate)</h3><table class="t"><tr><td>Position</td><td>${fmt(d.e, 1)} E ${fmt(d.n, 1)} N · ${fmt(d.z, 1)} m NAVD88<br>${utmToLL(d.e, d.n).map(v => v.toFixed(7)).join(', ')}</td></tr><tr><td>Sky / radio</td><td>Clear line of sight (2 m antenna → 2 m rover) to <b>${Math.round(d.vis * 100)}%</b> of ${d.aoi}. ${d.vis < .5 ? 'Canyons hide much of the AOI: log raw base data and post-process (PPK) any rover point that loses the radio fix.' : ''}</td></tr><tr><td>Distance</td><td>${d.dist_to_aoi_ctr} m to AOI centre</td></tr></table>`);
+    else if (best.kind === 'gcp') showCard(`<h3>${d.id} · ${d.role === 'GCP' ? 'ground control point' : 'check point'}</h3><table class="t"><tr><td>Position</td><td>${fmt(d.e, 1)} E ${fmt(d.n, 1)} N · ${fmt(d.z, 2)} m NAVD88 (DTM)<br>${utmToLL(d.e, d.n).map(v => v.toFixed(7)).join(', ')}</td></tr><tr><td>Ground</td><td>${d.slope > 10 ? '<b style="color:#fa8c26">steep — find a flatter spot nearby on the ground</b><br>' : ''}mean slope ${d.slope}° over 5 m · ${d.unit} · ${d.offset} m from the ideal grid spot</td></tr><tr><td>Base radio LOS</td><td>${d.base_los ? 'yes' : '<b>no</b> — expect float/PPK here'}</td></tr></table>`);
+    return;
+  }
+  const hit = groundHit(cx, cy);
+  if (!hit) { card.classList.add('hide'); return; }
+  const [e, n, h] = hit, ll = utmToLL(e, n), sl = slopeAt(e, n);
+  let meas = '';
+  if (lastPick) { const dh = Math.hypot(e - lastPick[0], n - lastPick[1]); meas = `<tr><td>From last tap</td><td>${fmt(dh)} m horizontal · Δz ${h - lastPick[2] > 0 ? '+' : ''}${fmt(h - lastPick[2], 1)} m · bearing ${fmt((Math.atan2(e - lastPick[0], n - lastPick[1]) * 180 / Math.PI + 360) % 360)}°</td></tr>`; }
+  lastPick = hit;
+  showCard(`<h3>Ground point</h3><table class="t"><tr><td>UTM 11N</td><td>${fmt(e, 1)} E ${fmt(n, 1)} N</td></tr><tr><td>Lat, lon</td><td>${ll[0].toFixed(6)}, ${ll[1].toFixed(6)}</td></tr><tr><td>Elevation</td><td>${fmt(h, 1)} m NAVD88${activePatch && inPatch(e, n) ? ' (1 m)' : ' (4 m cell)'}</td></tr><tr><td>Slope</td><td>${fmt(sl, 1)}°</td></tr>${meas}</table><div id="gAv"></div><div class="small">Tap another spot to measure distance and height difference.</div><button class="b" id="orbHere" style="margin-top:5px">Orbit around this spot</button>`);
+  $('orbHere').onclick = () => orbitAround(e, n, h);
+  av26At(e, n).then(v => { const el = $('gAv'); if (el) el.innerHTML = v; });
+}
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY, performance.now()]);
+renderer.domElement.addEventListener('pointerup', e => { if (down && !SPACE && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6 && performance.now() - down[2] < 500) (UA.draw ? drawAdd : pickAt)(e.clientX, e.clientY); down = null; });
+
+// ---------- camera ----------
+function flyTo(e, n, dist, tilt = 0.9, fromWest = false) {
+  const z = heightAt(e, n); const tgt = new THREE.Vector3(e - E0, ((isNaN(z) ? 950 : z) - ZR) * VE, -(n - N0));
+  controls.target.copy(tgt);
+  if (fromWest) camera.position.set(tgt.x - dist * Math.sin(tilt), tgt.y + dist * Math.cos(tilt), tgt.z);
+  else camera.position.set(tgt.x, tgt.y + dist * Math.cos(tilt), tgt.z + dist * Math.sin(tilt));
+  controls.update();
+}
+const resetView = () => camera.aspect < 0.9 ? flyTo(E0 + 300, N0, 9000, 0.8, true) : flyTo(E0 + 600, N0, 9500 / Math.min(1, camera.aspect * 1.5), 0.75);
+$('resetBtn').onclick = resetView;
+$('topBtn').onclick = () => { const t = controls.target; const d = camera.position.distanceTo(t); camera.position.set(t.x, t.y + d, t.z + 0.01); controls.update(); };
+
+// AOI selector
+D.aois.forEach(a => { const o = document.createElement('option'); o.value = a.name; o.textContent = `${a.name} — 1 m points (${a.n_mh} MH26 / ${a.n_la} Li-Am)`; $('aoiSel').appendChild(o); });
+$('aoiSel').onchange = async e => {
+  const nm = e.target.value;
+  for (const [k, c] of clouds) if (k !== 'overview') c.visible = false;
+  activePatch = null; clouds.get('overview').material.uniforms.hole.value.set(1, 0, 0, 0);
+  if (!nm) { resetView(); updSurface(); return; }
+  const g = G.grids.find(x => x.name === nm);
+  const a = D.aois.find(x => x.name === nm);
+  const c = await loadCloud(g); c.visible = true; activePatch = nm;
+  clouds.get('overview').material.uniforms.hole.value.set(g.e0 - E0, g.n1 - N0, g.e0 + g.nx - E0, g.n1 - g.ny - N0);
+  flyTo(a.cx, a.cy, Math.max(g.nx, g.ny) * 1.15, 0.85); updSurface();
+  const ms = misByAoi[nm] || []; const r = D.rtk.find(x => x.aoi === nm);
+  showCard(`<h3>${nm} · ${a.area_ha} ha · ${a.n_mh} MH26 / ${a.n_la} Li-Am samples</h3><table class="t">
+   <tr><td>AVIRIS-5 overflight</td><td>14 Nov 2026, lines ${a.av_lines}, ${a.av_time} PST. Start drone flights about then (±30 min) so the light matches.</td></tr>
+   <tr><td>Missions</td><td>${ms.map(m => `${m.name.split('_').slice(1).join(' ')}: ${Math.round(m.vis_frac * 100)}% in view from WP1${m.vis_frac < .9 ? ` → ${Math.round(m.obs_vis * 100)}% from observer spot` : ''}`).join('<br>')}</td></tr>
+   ${X.aoi_x[nm] ? `<tr><td>Steep ground</td><td>median slope ${X.aoi_x[nm].median_slope}° · ${X.aoi_x[nm].pct_gt45}% >45° · steep faces face ${X.aoi_x[nm].faces} → add obliques with camera heading ${X.aoi_x[nm].oblique}</td></tr>` : ''}
+   <tr><td>New sampling</td><td>${X.targets.filter(t => t.aoi === nm).map(t => t.id).join(', ') || '–'} (validation sites) · ${X.unpaired.filter(u => { const a = D.aois.find(x => x.name === nm); return Math.hypot(u.e - a.cx, u.n - a.cy) < 600; }).length} unpaired Li-Am sites nearby</td></tr>
+   <tr><td>RTK</td><td>Base sees ${Math.round(r.base.vis * 100)}% of the AOI · ${r.points.filter(p => p.role === 'GCP').length} GCPs + ${r.points.filter(p => p.role !== 'GCP').length} check points (${r.points.filter(p => !p.base_los).length} without radio LOS)</td></tr></table>`);
+};
+
+// ---------- line-feature lift / on-top ----------
+const lfObjs = () => lineObjs.filter(o => o.lf || o.tag === 'stem');
+$('lf').oninput = e => { LIFT = +e.target.value; $('lfv').textContent = LIFT; lfObjs().forEach(updLine); bedStem.L.visible = LIFT > 4 && $('lfStem').checked; };
+$('lfStem').onchange = () => { bedStem.L.visible = LIFT > 4 && $('lfStem').checked; };
+$('lfTop').onchange = e => { const on = e.target.checked; lfObjs().forEach(o => { o.L.material.depthTest = !on; o.L.material.needsUpdate = true; o.L.renderOrder = on ? 20 : 4; }); };
+// ---------- 3D cross-section panels ----------
+const XS = await (await fetch('data/xsec.json')).json();
+mkGroup('x3');
+const xPanels = [];
+let XLIFT = 550;
+for (const k of Object.keys(XS)) {
+  const x = XS[k], t = await tex(`data/xsec_${k}.png`); t.colorSpace = THREE.SRGBColorSpace;
+  const len = Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]);
+  const m = new THREE.Group();
+  { // one double-sided plane in true geometry: reads normally from the SE side, mirrored from the NW side
+    const geo = new THREE.PlaneGeometry(len, x.zmax - x.zmin), uvA = geo.attributes.uv;
+    for (let i = 0; i < uvA.count; i++) uvA.setY(i, 1 - uvA.getY(i));
+    const mm = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, transparent: true, opacity: .92, alphaTest: .03 }));
+    mm.renderOrder = 3; m.add(mm);
+  }
+  m.rotation.y = Math.atan2(x.b[1] - x.a[1], x.b[0] - x.a[0]); groups.x3.add(m);
+  const legs = polyline([[x.a[0], x.a[1], 0], [x.a[0], x.a[1], 0], [x.b[0], x.b[1], 0], [x.b[0], x.b[1], 0]], 0xffffff, groups.x3, { segments: true, lift: 0, w: 1.2, opacity: .7 });
+  xPanels.push({ x, m, legs });
+}
+function placePanels() {
+  xPanels.forEach(({ x, m, legs }) => {
+    const ce = (x.a[0] + x.b[0]) / 2, cn = (x.a[1] + x.b[1]) / 2;
+    m.position.set(ce - E0, ((x.zmin + x.zmax) / 2 + XLIFT - ZR) * VE, -(cn - N0)); m.scale.y = VE;
+    const za = heightAt(x.a[0], x.a[1]), zb = heightAt(x.b[0], x.b[1]);
+    legs.pts[0][2] = za; legs.pts[1][2] = x.zmax + XLIFT; legs.pts[2][2] = zb; legs.pts[3][2] = x.zmax + XLIFT; updLine(legs);
+    legs.L.visible = XLIFT > 0;
+  });
+}
+$('oX3').onchange = e => { vis.x3 = e.target.checked; groups.x3.visible = vis.x3; };
+$('xl').oninput = e => { XLIFT = +e.target.value; $('xlv').textContent = XLIFT; placePanels(); };
+$('xo').oninput = e => { const v = +e.target.value; $('xov').textContent = v.toFixed(2); xPanels.forEach(p => p.m.children.forEach(c => c.material.opacity = v)); };
+
+// ---------- user-drawn areas of interest ----------
+mkGroup('ua'); vis.ua = true;
+const UA = { list: [], draw: null, n: 0 };
+const UA_COL = [0x00e5ff, 0xff4fd8, 0xb6ff3b, 0xffb020, 0x9d7bff, 0xff6b6b];
+const LITCHI_HDR = 'latitude,longitude,altitude(m),heading(deg),curvesize(m),rotationdir,gimbalmode,gimbalpitchangle,' +
+  Array.from({ length: 15 }, (_, k) => `actiontype${k + 1},actionparam${k + 1}`).join(',') +
+  ',altitudemode,speed(m/s),poi_latitude,poi_longitude,poi_altitude(m),poi_altitudemode,photo_timeinterval,photo_distinterval';
+function removeLine(o) { if (!o) return; o.L.parent && o.L.parent.remove(o.L); o.L.geometry.dispose(); o.L.material.dispose(); const k = lineObjs.indexOf(o); if (k >= 0) lineObjs.splice(k, 1); }
+function removeMarkers(p) { if (!p) return; p.parent && p.parent.remove(p); p.geometry.dispose(); p.material.dispose(); const k = markerSets.indexOf(p); if (k >= 0) markerSets.splice(k, 1); }
+function removeLabel(L) { if (!L) return; L.el.remove(); const k = labels.indexOf(L); if (k >= 0) labels.splice(k, 1); }
+function drapeRing(pts, closed, step = 4) {
+  const P = closed ? [...pts, pts[0]] : pts, out = [];
+  for (let k = 0; k + 1 < P.length; k++) { const [a, b] = [P[k], P[k + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(L / step));
+    for (let i = 0; i < m; i++) { const e = a[0] + (b[0] - a[0]) * i / m, n = a[1] + (b[1] - a[1]) * i / m; out.push([e, n, heightAt(e, n) || 950]); } }
+  const last = P.at(-1); out.push([last[0], last[1], heightAt(last[0], last[1]) || 950]); return out;
+}
+const inPoly = (e, n, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > n) !== (yj > n) && e < (xj - xi) * (n - yi) / (yj - yi) + xi) c = !c; } return c; };
+const polyArea = P => Math.abs(P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
+const polyPerim = P => P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + Math.hypot(q[0] - p[0], q[1] - p[1]); }, 0);
+// CPU copies of overview rasters (units / Mg-smectite / AVIRIS stretch) for AOI statistics
+const CPU = {};
+async function cpuImg(url, w, h) {
+  if (CPU[url]) return CPU[url];
+  const b = await (await fetch(url)).blob(), bmp = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(bmp, 0, 0);
+  return CPU[url] = cx.getImageData(0, 0, w, h).data;
+}
+const med = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+
+async function uaStats(a) {
+  const P = a.pts, A = polyArea(P), xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const st = Math.max(2, Math.sqrt(A / 15000));
+  const [aux, bd, a26] = await Promise.all([cpuImg('data/overview_aux.png', OV.nx, OV.ny), cpuImg('data/aviris_bd.png', OV.nx, OV.ny), cpuImg('data/overview_av26.png', OV.nx, OV.ny)]);
+  let m26 = 0, m26n = 0, c26 = 0;
+  let n = 0, zs = [], sl = 0, steep = 0, flat = 0, mg = 0, mgn = 0, mgv = 0; const units = {};
+  for (let y = y0 + st / 2; y < y1; y += st) for (let x = x0 + st / 2; x < x1; x += st) {
+    if (!inPoly(x, y, P)) continue; const z = heightAt(x, y); if (isNaN(z)) continue;
+    n++; zs.push(z); const s = slopeAt(x, y); sl += s; if (s > 35) steep++; if (s < 5) flat++;
+    const i = Math.floor((x - OV.e0) / OV.step), j = Math.floor((OV.n1 - y) / OV.step);
+    if (i >= 0 && j >= 0 && i < OV.nx && j < OV.ny) { const k = (j * OV.nx + i) * 4, ub = aux[k + 2];
+      if (ub >= 128) mg++; const u = UNIT_NAMES[ub % 128] || '?'; units[u] = (units[u] || 0) + 1;
+      if (bd[k] + bd[k + 1] + bd[k + 2] > 1) { mgv += bd[k + 1] / 255; mgn++; }
+      const f26 = a26[k + 3]; if ((f26 & 1) && !(f26 & 6)) { m26 += a26[k] / 1275 - .05; m26n++; if (f26 & 16) c26++; } }
+  }
+  zs.sort((p, q) => p - q);
+  const S = D.samples.filter(s => inPoly(s.e, s.n, P)), mh = S.filter(s => s.set === 'MH26'), la = S.filter(s => s.set === 'LiAm');
+  return { area: A, perim: polyPerim(P), n, zmin: zs[0], zmax: zs.at(-1), zmed: zs[zs.length >> 1], slope: n ? sl / n : 0, steep: n ? steep / n : 0, flat: n ? flat / n : 0,
+    mg: n ? mg / n : 0, mgOH: mgn ? mgv / mgn : null, m26: m26n ? m26 / m26n : null, c26: m26n ? c26 / m26n : null, cov26: n ? m26n / n : 0, units, mh, la, liMH: med(mh.map(s => s.li).filter(v => v != null)), liLA: med(la.map(s => s.li).filter(v => v != null)),
+    tg: X.targets.filter(t => inPoly(t.e, t.n, P)), unp: X.unpaired.filter(t => inPoly(t.e, t.n, P)), bed: X.bedding.filter(b => inPoly(b.e, b.n, P)).length };
+}
+
+// lawn-mower ortho mission with terrain following, split into batteries (Litchi altitudes relative to WP1 ground)
+function gmax(e, n, r) { let m = -1e9; for (let dy = -r; dy <= r; dy += 5) for (let dx = -r; dx <= r; dx += 5) { const z = heightAt(e + dx, n + dy); if (!isNaN(z) && z > m) m = z; } return m > -1e8 ? m : heightAt(e, n); }
+function planUA(a) {
+  const p = a.par, P = a.pts, c = P.reduce((s, q) => [s[0] + q[0] / P.length, s[1] + q[1] / P.length], [0, 0]);
+  let th = p.heading == null ? null : (90 - p.heading) * Math.PI / 180;
+  if (th == null) { let sxx = 0, syy = 0, sxy = 0; P.forEach(q => { const dx = q[0] - c[0], dy = q[1] - c[1]; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }); th = 0.5 * Math.atan2(2 * sxy, sxx - syy); }
+  const ux = [Math.cos(th), Math.sin(th)], vx = [-Math.sin(th), Math.cos(th)];
+  const R = P.map(q => [(q[0] - c[0]) * ux[0] + (q[1] - c[1]) * ux[1], (q[0] - c[0]) * vx[0] + (q[1] - c[1]) * vx[1]]);
+  const vmin = Math.min(...R.map(q => q[1])), vmax = Math.max(...R.map(q => q[1]));
+  const segs = []; let flip = false;
+  for (let v = vmin + p.spacing / 2; v < vmax; v += p.spacing) {
+    const xs = []; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const [a1, b1] = R[i], [a2, b2] = R[j]; if ((b1 > v) !== (b2 > v)) xs.push(a1 + (v - b1) * (a2 - a1) / (b2 - b1)); }
+    xs.sort((q, w) => q - w);
+    const row = []; for (let k = 0; k + 1 < xs.length; k += 2) row.push([xs[k] - p.overrun, xs[k + 1] + p.overrun]);
+    if (flip) row.reverse();
+    row.forEach(([u0, u1]) => segs.push(flip ? [[u1, v], [u0, v]] : [[u0, v], [u1, v]])); flip = !flip;
+  }
+  const toEN = ([u, v]) => [c[0] + u * ux[0] + v * vx[0], c[1] + u * ux[1] + v * vx[1]];
+  // dense path (every ~40 m) with terrain-following absolute altitude
+  const route = []; segs.forEach(sg => { const a1 = toEN(sg[0]), b1 = toEN(sg[1]), L = Math.hypot(b1[0] - a1[0], b1[1] - a1[1]), m = Math.max(1, Math.round(L / 40));
+    for (let i = 0; i <= m; i++) route.push([a1[0] + (b1[0] - a1[0]) * i / m, a1[1] + (b1[1] - a1[1]) * i / m, i === 0 || i === m]); });
+  route.forEach(r => r[3] = gmax(r[0], r[1], 22) + p.agl);
+  // thin waypoints: within each flight line keep the fewest points whose straight-line altitude stays within 3 m of the terrain-following target
+  const thin = []; let s0 = 0;
+  for (let k = 1; k < route.length; k++) if (route[k][2] && k > s0 && (k === route.length - 1 || route[k + 1][2])) {
+    const seg = route.slice(s0, k + 1); let a0 = 0; thin.push(seg[0]);
+    while (a0 < seg.length - 1) { let j = a0 + 1;
+      for (let t = seg.length - 1; t > a0 + 1; t--) { let ok = true; for (let m = a0 + 1; m < t; m++) { const f = (m - a0) / (t - a0); if (seg[a0][3] + (seg[t][3] - seg[a0][3]) * f < seg[m][3] - 3) { ok = false; break; } } if (ok) { j = t; break; } }
+      thin.push(seg[j]); a0 = j; }
+    s0 = k + 1; }
+  if (thin.length > 1) { route.length = 0; route.push(...thin); }
+  // split into batteries by flight time (5 s per turn allowance)
+  const maxS = p.minutes * 60, missions = []; let cur = [], t = 0;
+  for (let k = 0; k < route.length; k++) {
+    const r = route[k], prev = cur.at(-1), d = prev ? Math.hypot(r[0] - prev[0], r[1] - prev[1]) : 0, dt = d / p.speed + (r[2] && prev ? 2.5 : 0);
+    if (cur.length && (t + dt > maxS || cur.length >= 98)) { missions.push(cur); cur = []; t = 0; }
+    cur.push(r); if (cur.length > 1) t += dt;
+  }
+  if (cur.length > 1) missions.push(cur);
+  return missions.map(ws => { const g0 = heightAt(ws[0][0], ws[0][1]); let L = 0; ws.forEach((w, i) => { if (i) L += Math.hypot(w[0] - ws[i - 1][0], w[1] - ws[i - 1][1]); });
+    return { ws, g0, len: L, min: L / p.speed / 60 + ws.filter(w => w[2]).length * 2.5 / 60 }; });
+}
+function litchiCSV(m, p) {
+  return LITCHI_HDR + '\n' + m.ws.map((w, i) => { const [la, lo] = utmToLL(w[0], w[1]), nx = m.ws[Math.min(i + 1, m.ws.length - 1)], pv = m.ws[Math.max(i - 1, 0)];
+    const q = i < m.ws.length - 1 ? nx : w, o = i < m.ws.length - 1 ? w : pv, hd = ((Math.atan2(q[0] - o[0], q[1] - o[1]) * 180 / Math.PI) + 360) % 360;
+    return [la.toFixed(7), lo.toFixed(7), (w[3] - m.g0).toFixed(1), hd.toFixed(1), 0.2, 0, 2, p.gimbal, ...Array(30).fill(0).map((_, k) => k % 2 ? 0 : -1), 0, p.speed, 0, 0, 0, 0, p.interval, -1].join(','); }).join('\n');
+}
+function uaGeoJSON(list) {
+  return JSON.stringify({ type: 'FeatureCollection', features: list.map(a => ({ type: 'Feature', properties: { name: a.name, crs_note: 'WGS84 lon/lat (from NAD83 UTM 11N)' },
+    geometry: { type: 'Polygon', coordinates: [[...a.pts, a.pts[0]].map(p => { const [la, lo] = utmToLL(p[0], p[1]); return [+lo.toFixed(7), +la.toFixed(7)]; })] } })) }, null, 1);
+}
+function uaKML(a) { return `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><name>${a.name}</name><Style><LineStyle><color>ffffff00</color><width>3</width></LineStyle><PolyStyle><color>33ffff00</color></PolyStyle></Style><Polygon><outerBoundaryIs><LinearRing><coordinates>${[...a.pts, a.pts[0]].map(p => { const [la, lo] = utmToLL(p[0], p[1]); return `${lo.toFixed(7)},${la.toFixed(7)},0`; }).join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></Document></kml>`; }
+let DLC = null; (async () => { try { if (window.claude && window.claude.use) DLC = await window.claude.use('downloads'); } catch (e) {} })();
+async function dl(name, text) { // claude.ai page: downloads capability (viewer confirms); offline HTML: plain browser download
+  if (DLC) { try { await DLC.save({ filename: name, data: text }); return true; } catch (e) { return false; } }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); return true; } catch (e) { return false; } }
+function copyMsg(txt, el) { navigator.clipboard.writeText(txt).then(() => { el.textContent = 'Copied ✓'; setTimeout(() => el.textContent = '', 2500); }, () => { el.textContent = 'Copy blocked'; }); }
+
+function uaRender(a) {
+  removeLine(a.line); removeLine(a.path); removeLine(a.drops); removeMarkers(a.vtx); removeMarkers(a.wp1); removeLabel(a.lab);
+  const col = new THREE.Color(a.col);
+  a.line = polyline(drapeRing(a.pts, true), a.col, groups.ua, { lift: 3, w: 3.2, lf: true });
+  a.vtx = markers(a.pts.map(p => ({ e: p[0], n: p[1], z: heightAt(p[0], p[1]) })), 'circle', 9, groups.ua, () => col, 3);
+  const c = a.pts.reduce((s, q) => [s[0] + q[0] / a.pts.length, s[1] + q[1] / a.pts.length], [0, 0]);
+  a.lab = addLabel(a.name, 'aoi', c[0], c[1], null, 20, 'ua'); a.lab.el.style.color = '#' + col.getHexString();
+  if (a.showPath && a.plan) {
+    const pts = a.plan.flatMap((m, i) => (i ? [[m.ws[0][0], m.ws[0][1], m.ws[0][3]]] : []).concat(m.ws.map(w => [w[0], w[1], w[3]])));
+    a.path = polyline(pts, 0x9fe3ff, groups.ua, { lift: 0, w: 1.5 });
+    a.wp1 = markers(a.plan.map(m => ({ e: m.ws[0][0], n: m.ws[0][1], z: m.g0 })), 'tri', 13, groups.ua, () => new THREE.Color(1, 1, 1), 2);
+  }
+}
+function addUA(o, open = true) {
+  const a = { name: o.name || `My AOI ${++UA.n}`, pts: o.pts, col: UA_COL[UA.list.length % UA_COL.length], showPath: true,
+    par: Object.assign({ agl: 55, spacing: 25, speed: 5, interval: 2, gimbal: -90, minutes: 22, overrun: 15, heading: null }, o.par || {}) };
+  UA.list.push(a); a.plan = planUA(a); uaRender(a); uaList(); saveUA(); if (open) uaCard(a); return a;
+}
+function delUA(a) { removeLine(a.line); removeLine(a.path); removeMarkers(a.vtx); removeMarkers(a.wp1); removeLabel(a.lab); UA.list.splice(UA.list.indexOf(a), 1); uaList(); saveUA(); card.classList.add('hide'); }
+function saveUA() { try { localStorage.setItem('mudhills_user_aois_v1', JSON.stringify(UA.list.map(a => ({ name: a.name, pts: a.pts, par: a.par })))); } catch (e) {} }
+function uaList() {
+  $('uaList').innerHTML = UA.list.length ? UA.list.map((a, i) => `<div style="display:flex;align-items:center;gap:6px;margin:3px 0"><span class="sw" style="background:#${new THREE.Color(a.col).getHexString()}"></span><a href="#" data-ua="${i}" style="color:var(--fg);flex:1">${a.name}</a><span class="small">${(polyArea(a.pts) / 1e4).toFixed(1)} ha</span></div>`).join('')
+    : '<div class="small">None yet.</div>';
+  $('uaList').querySelectorAll('[data-ua]').forEach(el => el.onclick = ev => { ev.preventDefault(); const a = UA.list[+el.dataset.ua]; const c = a.pts.reduce((s, q) => [s[0] + q[0] / a.pts.length, s[1] + q[1] / a.pts.length], [0, 0]); const r = Math.sqrt(polyArea(a.pts)); orbitAround(c[0], c[1], heightAt(c[0], c[1]) || 950); uaCard(a); });
+}
+async function uaCard(a) {
+  showCard(`<h3>${a.name}</h3><div class="small">Computing…</div>`);
+  const s = await uaStats(a), p = a.par, pl = a.plan;
+  const units = Object.entries(s.units).sort((x, y) => y[1] - x[1]).filter(([u]) => u !== 'unmapped').map(([u, c]) => `${u} ${Math.round(100 * c / s.n)}%`).join(' · ') || '–';
+  const totMin = pl.reduce((t, m) => t + m.min, 0), lenKm = pl.reduce((t, m) => t + m.len, 0) / 1000;
+  showCard(`<h3><input id="uaName" value="${a.name.replace(/"/g, '&quot;')}" style="background:transparent;border:0;border-bottom:1px solid #555;color:var(--fg);font:600 13.5px system-ui;width:70%"></h3>
+  <table class="t">
+   <tr><td>Size</td><td>${(s.area / 1e4).toFixed(2)} ha · perimeter ${Math.round(s.perim)} m · ${a.pts.length} corners</td></tr>
+   <tr><td>Terrain</td><td>${fmt(s.zmin)}–${fmt(s.zmax)} m (median ${fmt(s.zmed)}) · mean slope ${s.slope.toFixed(1)}° · ${Math.round(s.steep * 100)}% >35° · ${Math.round(s.flat * 100)}% <5° (GCP-friendly)</td></tr>
+   <tr><td>Map units</td><td>${units}</td></tr>
+   <tr><td>AVIRIS 2026</td><td>${s.m26 != null ? `mean Mg-OH depth ${s.m26.toFixed(3)} · ${Math.round(s.c26 * 100)}% clear Mg-smectite · ${Math.round(s.cov26 * 100)}% of the AOI has good 2026 pixels` : 'no 2026 data yet'}</td></tr>
+   <tr><td>AVIRIS 2025</td><td>${Math.round(s.mg * 100)}% clear Mg-smectite${s.mgOH != null ? ` · mean Mg-OH stretch ${s.mgOH.toFixed(2)} (0–1)` : ''}</td></tr>
+   <tr><td>Samples inside</td><td>${s.mh.length} MH26${s.liMH != null ? ` (median ${Math.round(s.liMH)} ppm pLIBS)` : ''} · ${s.la.length} Li-Am${s.liLA != null ? ` (median ${Math.round(s.liLA)} ppm ICP)` : ''}<br>${s.tg.length} suggested validation sites · ${s.unp.length} unpaired Li-Am · ${s.bed} bedding readings</td></tr>
+   <tr><td>Drone plan</td><td>${pl.length} batter${pl.length === 1 ? 'y' : 'ies'} · ${lenKm.toFixed(1)} km · ~${Math.round(totMin)} min · ${pl.reduce((t, m) => t + m.ws.length, 0)} waypoints<br>
+     <span class="small">AGL <input id="uaAgl" type="number" value="${p.agl}" min="20" max="120" style="width:46px"> m · spacing <input id="uaSp" type="number" value="${p.spacing}" min="5" max="100" style="width:42px"> m · speed <input id="uaSpd" type="number" value="${p.speed}" min="1" max="12" step=".5" style="width:40px"> m/s · line heading <input id="uaHd" type="number" value="${p.heading ?? ''}" placeholder="auto" min="0" max="179" style="width:48px">° · ≤<input id="uaMin" type="number" value="${p.minutes}" min="5" max="30" style="width:36px"> min/battery</span><br>
+     <span class="small">Mavic 2 Pro at ${p.agl} m AGL ≈ ${(p.agl * 0.0236).toFixed(1)} cm/px. Altitudes follow the max lidar ground within 22 m, relative to each battery's WP1; launch at WP1 (white triangle) or re-shift.</span></td></tr>
+  </table>
+  <div style="margin-top:6px">${pl.map((m, i) => `<span style="white-space:nowrap;margin-right:8px"><b>B${i + 1}</b> ${Math.round(m.min)} min <button class="b" data-dl="${i}">⬇ CSV</button><button class="b" data-cp="${i}">⧉</button></span>`).join('')}</div>
+  <div style="margin-top:4px"><label class="ck" style="display:inline-flex"><input type="checkbox" id="uaPath" ${a.showPath ? 'checked' : ''}> Show 3D flight path</label>
+   <button class="b" id="uaGJ">⧉ GeoJSON</button><button class="b" id="uaGJd">⬇ GeoJSON</button><button class="b" id="uaKML">⬇ KML</button><button class="b" id="uaDel" style="color:#ff8a80">Delete</button><span id="uaMsg" class="small"></span></div>
+  <div class="small">⬇ saves a file (on claude.ai you confirm each save; KML may be refused there and is copied instead). ⧉ copies to the clipboard.</div>`);
+  const re = () => { a.par = { ...a.par, agl: +$('uaAgl').value, spacing: Math.max(5, +$('uaSp').value), speed: +$('uaSpd').value, minutes: +$('uaMin').value, heading: $('uaHd').value === '' ? null : +$('uaHd').value };
+    a.plan = planUA(a); uaRender(a); saveUA(); uaCard(a); };
+  ['uaAgl', 'uaSp', 'uaSpd', 'uaMin', 'uaHd'].forEach(id => $(id).onchange = re);
+  $('uaName').onchange = e => { a.name = e.target.value || a.name; uaRender(a); uaList(); saveUA(); };
+  $('uaPath').onchange = e => { a.showPath = e.target.checked; uaRender(a); };
+  const fn = (i) => `${a.name.replace(/[^\w-]+/g, '_')}_B${i + 1}of${pl.length}.csv`;
+  card.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => dl(fn(+b.dataset.dl), litchiCSV(pl[+b.dataset.dl], a.par)).then(ok => { if (!ok) $('uaMsg').textContent = 'Download not saved — use ⧉ to copy'; }));
+  card.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copyMsg(litchiCSV(pl[+b.dataset.cp], a.par), $('uaMsg')));
+  $('uaGJ').onclick = () => copyMsg(uaGeoJSON([a]), $('uaMsg'));
+  $('uaKML').onclick = () => dl(a.name.replace(/[^\w-]+/g, '_') + '.kml', uaKML(a)).then(ok => { if (!ok) { copyMsg(uaKML(a), $('uaMsg')); } });
+  $('uaGJd').onclick = () => dl(a.name.replace(/[^\w-]+/g, '_') + '.geojson.json', uaGeoJSON([a])).then(ok => { if (!ok) copyMsg(uaGeoJSON([a]), $('uaMsg')); });
+  $('uaDel').onclick = () => delUA(a);
+}
+// drawing mode
+const drawBar = $('drawBar');
+function drawStart() { if (UA.draw) return; UA.draw = { pts: [] }; drawBar.style.display = 'flex'; updDraw(); renderer.domElement.style.cursor = 'crosshair'; card.classList.add('hide'); }
+function drawEnd(keep) {
+  const d = UA.draw; if (!d) return; removeLine(d.line); removeMarkers(d.vtx); UA.draw = null; drawBar.style.display = 'none'; renderer.domElement.style.cursor = '';
+  if (keep && d.pts.length >= 3) addUA({ pts: d.pts });
+}
+function updDraw() {
+  const d = UA.draw; removeLine(d.line); removeMarkers(d.vtx); d.line = d.vtx = null;
+  if (d.pts.length) { d.vtx = markers(d.pts.map(p => ({ e: p[0], n: p[1], z: heightAt(p[0], p[1]) })), 'circle', 10, groups.ua, () => new THREE.Color(1, 1, 1), 3); }
+  if (d.pts.length > 1) d.line = polyline(drapeRing(d.pts, d.pts.length > 2), 0xffffff, groups.ua, { lift: 3, w: 2.5, lf: true });
+  $('drawMsg').textContent = d.pts.length < 3 ? `Tap the ground to add corners (${d.pts.length})` : `${d.pts.length} corners · ${(polyArea(d.pts) / 1e4).toFixed(2)} ha — Finish, or double-tap`;
+}
+function drawAdd(cx, cy) { const h = groundHit(cx, cy); if (!h) return; const d = UA.draw, last = d.pts.at(-1); if (last && Math.hypot(h[0] - last[0], h[1] - last[1]) < 2) return; d.pts.push([+h[0].toFixed(1), +h[1].toFixed(1)]); updDraw(); }
+$('drawBtn').onclick = drawStart;
+$('drawUndo').onclick = () => { if (UA.draw) { UA.draw.pts.pop(); updDraw(); } };
+$('drawDone').onclick = () => drawEnd(true);
+$('drawCancel').onclick = () => drawEnd(false);
+$('uaAll').onclick = () => copyMsg(uaGeoJSON(UA.list), $('uaAllMsg'));
+function clearAllUA() {
+  if (UA.draw) drawEnd(false);
+  [...UA.list].forEach(a => { removeLine(a.line); removeLine(a.path); removeMarkers(a.vtx); removeMarkers(a.wp1); removeLabel(a.lab); });
+  UA.list.length = 0; UA.n = 0; try { localStorage.removeItem('mudhills_user_aois_v1'); } catch (e) {}
+  uaList(); card.classList.add('hide');
+}
+$('uaClear').onclick = () => { if (!UA.list.length) { $('uaAllMsg').textContent = 'No AOIs to clear'; setTimeout(() => $('uaAllMsg').textContent = '', 2000); return; } $('uaCount').textContent = UA.list.length; $('uaConfirm').style.display = 'block'; };
+$('uaClearNo').onclick = () => { $('uaConfirm').style.display = 'none'; };
+$('uaClearYes').onclick = () => { clearAllUA(); $('uaConfirm').style.display = 'none'; $('uaAllMsg').textContent = 'All AOIs cleared'; setTimeout(() => $('uaAllMsg').textContent = '', 2500); };
+
+// ---------- 3D bedding structure from FieldMove strike/dip ----------
+mkGroup('b3p'); mkGroup('b3l'); mkGroup('b3t'); vis.b3p = vis.b3l = vis.b3t = true;
+const B3 = { size: 60, len: 300, op: .45, colorBy: 'dip', R: 300, xray: false };
+function bedCol(b) {
+  if (B3.colorBy === 'year') return b.yr === 2025 ? [.35, .82, 1] : [1, .65, .3];
+  const c = new THREE.Color().setHSL(.66 * (1 - Math.min(1, b.dip / 60)), .85, .55); return [c.r, c.g, c.b];
+}
+function bedVec(b) { // s: strike (horizontal), D: unit down-dip vector in (E, N, Z)
+  const a = b.daz * Math.PI / 180, d = b.dip * Math.PI / 180;
+  return { s: [Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2), 0], D: [Math.sin(a) * Math.cos(d), Math.cos(a) * Math.cos(d), -Math.sin(d)], a, d };
+}
+const toS = (e, n, z) => [e - E0, (z - ZR) * VE, -(n - N0)];
+let planeMesh = null, b3Lines = null, b3Traces = null;
+function buildPlanes() {
+  if (planeMesh) { groups.b3p.remove(planeMesh); planeMesh.geometry.dispose(); planeMesh.material.dispose(); planeMesh = null; }
+  const pos = [], col = [], idx = [], N = 28;
+  X.bedding.forEach(b => {
+    const { s, D } = bedVec(b), L = B3.size, c = bedCol(b), base = pos.length / 3;
+    pos.push(...toS(b.e, b.n, b.z)); col.push(...c);
+    for (let k = 0; k < N; k++) { const t = 2 * Math.PI * k / N, u = Math.cos(t) * L, v = Math.sin(t) * L;
+      pos.push(...toS(b.e + s[0] * u + D[0] * v, b.n + s[1] * u + D[1] * v, b.z + D[2] * v)); col.push(...c); idx.push(base, base + 1 + k, base + 1 + (k + 1) % N); }
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  planeMesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: B3.op, side: THREE.DoubleSide, depthWrite: false, depthTest: !B3.xray }));
+  planeMesh.renderOrder = 6; planeMesh.frustumCulled = false; groups.b3p.add(planeMesh);
+}
+function buildB3Lines() {
+  removeLine(b3Lines); const pts = [], cols = [], L = B3.len;
+  X.bedding.forEach(b => { const { s, D } = bedVec(b), c = bedCol(b);
+    pts.push([b.e - s[0] * L, b.n - s[1] * L, b.z], [b.e + s[0] * L, b.n + s[1] * L, b.z]);                                  // strike line (level)
+    pts.push([b.e - D[0] * L, b.n - D[1] * L, b.z - D[2] * L], [b.e + D[0] * L, b.n + D[1] * L, b.z + D[2] * L]);            // dip line: up-dip in air -> down-dip below ground
+    cols.push(c, c, c.map(v => v * .75), c.map(v => v * .75)); });
+  b3Lines = polyline(pts, 0, groups.b3l, { segments: true, colors: cols, lift: 0, w: 1.6, depthTest: !B3.xray });
+}
+function buildTraces() {
+  removeLine(b3Traces); b3Traces = null; if (!$('b3Tr').checked) return;
+  busy('Intersecting bedding planes with the lidar surface…');
+  const pts = [], cols = [], R = B3.R, st = Math.max(3, R / 90);
+  for (const b of X.bedding) {
+    if (b.dip < 2) continue;
+    const { a, d } = bedVec(b), dE = Math.sin(a), dN = Math.cos(a), td = Math.tan(d), c = bedCol(b);
+    const n = Math.ceil(R / st), W = 2 * n + 1, F = new Float32Array(W * W), XS = (i) => b.e + (i - n) * st, YS = (j) => b.n + (j - n) * st;
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const x = XS(i), y = YS(j), h = heightAt(x, y);
+      F[j * W + i] = isNaN(h) || Math.hypot(x - b.e, y - b.n) > R ? NaN : h - (b.z - td * ((x - b.e) * dE + (y - b.n) * dN)); }
+    const cross = (x1, y1, f1, x2, y2, f2) => { const t = f1 / (f1 - f2); return [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t]; };
+    for (let j = 0; j < W - 1; j++) for (let i = 0; i < W - 1; i++) {
+      const f00 = F[j * W + i], f10 = F[j * W + i + 1], f01 = F[(j + 1) * W + i], f11 = F[(j + 1) * W + i + 1];
+      if (isNaN(f00) || isNaN(f10) || isNaN(f01) || isNaN(f11)) continue;
+      const x0 = XS(i), x1 = XS(i + 1), y0 = YS(j), y1 = YS(j + 1), P = [];
+      if ((f00 > 0) !== (f10 > 0)) P.push(cross(x0, y0, f00, x1, y0, f10));
+      if ((f10 > 0) !== (f11 > 0)) P.push(cross(x1, y0, f10, x1, y1, f11));
+      if ((f11 > 0) !== (f01 > 0)) P.push(cross(x1, y1, f11, x0, y1, f01));
+      if ((f01 > 0) !== (f00 > 0)) P.push(cross(x0, y1, f01, x0, y0, f00));
+      for (let k = 0; k + 1 < P.length; k += 2) { const p = P[k], q = P[k + 1];
+        pts.push([p[0], p[1], heightAt(p[0], p[1])], [q[0], q[1], heightAt(q[0], q[1])]); cols.push(c, c); }
+    }
+  }
+  if (pts.length) b3Traces = polyline(pts, 0, groups.b3t, { segments: true, colors: cols, lift: 1.5, w: 2.2, lf: true, depthTest: !B3.xray });
+  busy('');
+}
+function rebuildB3(all) { buildPlanes(); if (all) { buildB3Lines(); buildTraces(); } }
+function setTerrainAlpha(a) {
+  setU('tAlpha', a);
+  for (const m of allMats()) { const tr = a < .999; if (m.transparent !== tr) { m.transparent = tr; m.depthWrite = !tr; m.needsUpdate = true; } }
+}
+$('b3Pl').onchange = e => { groups.b3p.visible = e.target.checked; };
+$('b3Ln').onchange = e => { groups.b3l.visible = e.target.checked; };
+$('b3Tr').onchange = () => buildTraces();
+$('b3S').oninput = e => { B3.size = +e.target.value; $('b3Sv').textContent = B3.size; buildPlanes(); };
+$('b3O').oninput = e => { B3.op = +e.target.value; $('b3Ov').textContent = B3.op.toFixed(2); if (planeMesh) planeMesh.material.opacity = B3.op; };
+$('b3L').oninput = e => { B3.len = +e.target.value; $('b3Lv').textContent = B3.len; buildB3Lines(); };
+$('b3R').onchange = e => { B3.R = +e.target.value; buildTraces(); };
+$('b3R').oninput = e => { $('b3Rv').textContent = e.target.value; };
+$('b3C').onchange = e => { B3.colorBy = e.target.value; rebuildB3(true); $('b3Leg').style.display = B3.colorBy === 'dip' ? '' : 'none'; };
+$('b3X').onchange = e => { B3.xray = e.target.checked; rebuildB3(true); };
+$('ta').oninput = e => { const a = +e.target.value; $('taV').textContent = a.toFixed(2); setTerrainAlpha(a); };
+
+
+// ---------- AVIRIS-5 14 Nov 2026 analysis ----------
+const AV26 = await (await fetch('data/av26.json')).json();
+const AV26S = await (await fetch('data/av26_samples.json')).json();
+const ST = AV26.stats || {};
+const RANGE = {
+  10: [ST.d231 ? ST.d231[3] : .01, ST.d231 ? ST.d231[6] : .05], 11: [ST.d234 ? ST.d234[3] : .01, ST.d234 ? ST.d234[6] : .05],
+  12: [ST.d220 ? Math.max(ST.d220[3], 0) : 0, ST.d220 ? ST.d220[6] : .04], 13: [-.03, .03], 14: [0, .05], 16: [0, 1], 17: [0, 8], 15: [0, 1]
+};
+const AUTO = { 10: () => [ST.d231[0], ST.d231[6]], 11: () => [ST.d234[0], ST.d234[6]], 12: () => [ST.d220[0], ST.d220[6]], 13: () => [-.03, .03], 14: () => [0, Math.max(ST.d231[6], ST.d234[6])], 17: () => [0, 8] };
+const UNITS = { 10: 'Band depth at 2.31 µm (1 − R/continuum). Higher = stronger Mg-OH absorption (Mg smectite / saponite–hectorite, also dolomite near 2.32 µm).',
+  11: 'Band depth at 2.34 µm. Higher = more carbonate (calcite ~2.34, dolomite ~2.32 µm).', 12: 'Band depth at 2.20 µm. Higher = Al-OH clays (montmorillonite, illite) or white mica.',
+  13: 'd231 − d234. Red = Mg-OH stronger than carbonate (clay-dominated); blue = carbonate stronger.', 14: 'Each band depth on the same scale: red = carbonate, green = Mg-OH, blue = Al-OH. Yellow = Mg-OH + carbonate.',
+  16: 'Pixels in the top 10 % of good-pixel Mg-OH depth and the top 25 % of (Mg-OH − carbonate), not shadowed, NDVI < 0.25.', 17: 'Mg-OH depth divided by its 1-σ uncertainty from the L2A product. Below 2 = not distinguishable from noise.', 15: 'AVIRIS-5 reflectance at 641 / 551 / 471 nm.' };
+const AV25 = await (await fetch('data/av25.json')).json(), S25 = AV25.stats, CM = S25.chg231[3];
+// Aug 2025 on the same default scale as 2026, so a flip between them compares like with like
+const R25 = { 10: [...RANGE[10]], 11: [...RANGE[11]], 12: [...RANGE[12]], 13: [-.03, .03], 14: [...RANGE[14]], 15: [0, 1] };
+// change: diverging, centred on the median 2026 − 2025 shift (a scene-wide offset, not geology)
+const RCHG = { 10: [CM - .02, CM + .02], 11: [-.02, .02], 12: [-.02, .02], 13: [-.03, .03], 15: [0, 1] };
+const RG = () => [RANGE, R25, RCHG][AVS.ep];
+const AUTO25 = { 10: () => [S25.d231[0], S25.d231[6]], 11: () => [S25.d234[0], S25.d234[6]], 12: () => [S25.d220[0], S25.d220[6]], 13: () => [-.03, .03], 14: () => [0, Math.max(S25.d231[6], S25.d234[6])] };
+const AUTOCHG = { 10: () => { const h = Math.max(S25.chg231[6] - CM, CM - S25.chg231[0]); return [CM - h, CM + h]; }, 11: () => [-.03, .03], 12: () => [-.03, .03], 13: () => [-.03, .03] };
+const EP_OK = [null, new Set([10, 11, 12, 13, 14, 15]), new Set([10, 11, 12, 13, 15])]; // clay layers (18-20) are Nov 2026 only
+const EP_NOTE = ['', '<b>29 Aug 2025</b>, 10.8 m pixels, no per-pixel uncertainty, so the weak-signal mask and S/N layer are off. ',
+  `<b>Change</b> = 2026 minus 2025, after averaging the 2026 good pixels over each 10.8 m pixel. Red = deeper in 2026, blue = deeper in 2025. Across the whole area 2026 runs ${(CM * 1000).toFixed(0)}×10⁻³ deeper in Mg-OH (median), probably sun angle / soil moisture / processing rather than geology, so the scale is centred on that shift. Red/blue striping that follows slope aspect is illumination (low November sun vs high August sun), not a mineral change. Look for whole outcrops or units that stand out from the shift. True colour shows 2026. `];
+const CLAY = await (await fetch('data/avclay.json')).json(), CLS = await (await fetch('data/avclay_samples.json')).json();
+Object.assign(RANGE, { 18: [CLAY.mgsm[2], CLAY.mgsm[6]], 19: [0, .2], 20: [0, .3] });
+Object.assign(AUTO, { 18: () => [CLAY.mgsm[0], CLAY.mgsm[6]], 19: () => [0, Math.max(.05, CLAY.sap[6])], 20: () => [0, Math.max(.05, CLAY.dol[6])] });
+Object.assign(UNITS, {
+  18: 'Mg-smectite abundance from the full 2.245–2.385 µm spectrum: unmixed against hectorite, saponite, calcite, dolomite and montmorillonite library spectra (USGS), so carbonate absorption is removed. Relative units (1 = as deep as the pure library clay). 2 m pixels.',
+  19: 'Where Mg-smectite is present: share of the saponite-like spectral shape (longer, broader 2.31 µm feature) vs the hectorite-like shape (narrow, 2.305 µm). Purple = hectorite-like, orange = saponite-like. Smoothed to 10 m. EXPERIMENTAL: at the samples, higher Li goes with slightly more saponite-like spectra, so this is NOT a Li map; confirm by XRD.',
+  20: 'Share of dolomite in the carbonate absorption (calcite 2.34 µm vs dolomite 2.32 µm). Blue = calcite, red = dolomite. Smoothed to 10 m.' });
+const avM = () => mode;
+function drawAvBar() {
+  const c = $('avBar'), x = c.getContext('2d'), w = c.width = Math.max(200, c.clientWidth || 300), h = c.height = 12;
+  const m = avM(), g = x.createLinearGradient(0, 0, w, 0);
+  const vir = ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'], div = ['#2166c0', '#f2f2ee', '#cc2626'];
+  (m === 19 ? ['#7340bf', '#fa8c1a'] : m === 20 ? ['#8cbff2', '#d92659'] : m === 13 || (AVS.ep === 2 && m >= 10 && m <= 12) ? div : vir).forEach((col, i, A) => g.addColorStop(i / (A.length - 1), col));
+  if (m === 14) { const gg = x.createLinearGradient(0, 0, w, 0); gg.addColorStop(0, '#000'); gg.addColorStop(1, '#fff'); x.fillStyle = gg; } else x.fillStyle = g;
+  x.fillRect(0, 0, w, h);
+  if (AVS.fade && ((m >= 10 && m <= 12) || m === 18) && AVS.ep !== 2) { const f = x.createLinearGradient(0, 0, w * .25, 0); f.addColorStop(0, 'rgba(17,20,26,1)'); f.addColorStop(1, 'rgba(17,20,26,0)'); x.fillStyle = f; x.fillRect(0, 0, w * .25, h); }
+}
+function avRangeUI() {
+  const m = avM(), show = m >= 10 && m !== 15 && m !== 16;
+  $('avScaleBox').style.display = show ? '' : 'none';
+  $('avUnits').innerHTML = (AVS.ep && m >= 10 ? EP_NOTE[AVS.ep] : '') + (UNITS[m] || '');
+  if (!show) { $('avUnits').style.display = ''; if (m === 16 || m === 15) $('avScaleBox').style.display = 'none'; }
+  const [lo, hi] = RG()[m] || [0, 1], snr = m === 17;
+  for (const id of ['avLo', 'avHi']) { const el = $(id); el.min = snr ? 0 : -0.05; el.max = snr ? 20 : 0.15; el.step = snr ? 0.5 : 0.001; }
+  $('avLo').value = lo; $('avHi').value = hi;
+  $('avLoV').textContent = snr ? lo.toFixed(1) : lo.toFixed(3); $('avHiV').textContent = snr ? hi.toFixed(1) : hi.toFixed(3);
+  const t = [0, .25, .5, .75, 1].map(f => lo + (hi - lo) * f);
+  $('avTicks').innerHTML = t.map(v => `<span>${snr ? v.toFixed(1) : v.toFixed(3)}</span>`).join('');
+  AVS.lo = lo; AVS.hi = hi; setU('avLo', lo); setU('avHi', hi); drawAvBar();
+}
+function setEpoch(e) {
+  AVS.ep = e; setU('avEp', e);
+  document.querySelectorAll('#avEpB button').forEach(b => b.classList.toggle('on', +b.dataset.e === e));
+  document.querySelectorAll('#avBtns button').forEach(b => { const m = +b.dataset.m; b.disabled = !!(e && m >= 10 && !EP_OK[e].has(m)); });
+  $('avEpTitle').textContent = ['14 Nov 2026', '29 Aug 2025', '2026 − 2025'][e];
+  if (e && mode >= 10 && !EP_OK[e].has(mode)) setMode(10);
+  if (mode < 10 && mode !== -1 && mode !== 4) setMode(10);
+  needAv26(); avRangeUI();
+}
+function avFlipYear() { setEpoch(AVS.ep === 1 ? 0 : 1); if (mode < 10) setMode(10); }
+document.querySelectorAll('#avEpB button').forEach(b => b.onclick = () => setEpoch(+b.dataset.e));
+function avModeChanged() {
+  document.querySelectorAll('#avBtns button').forEach(b => b.classList.toggle('on', +b.dataset.m === mode));
+  avRangeUI();
+}
+document.querySelectorAll('#avBtns button').forEach(b => b.onclick = () => setMode(+b.dataset.m));
+$('avLo').oninput = e => { const m = avM(), R = RG(); R[m] = [+e.target.value, Math.max(+e.target.value + 1e-3, R[m][1])]; avRangeUI(); };
+$('avHi').oninput = e => { const m = avM(), R = RG(); R[m] = [Math.min(R[m][0], +e.target.value - 1e-3), +e.target.value]; avRangeUI(); };
+$('avAuto').onclick = () => { const m = avM(), A = [AUTO, AUTO25, AUTOCHG][AVS.ep]; if (A[m]) { RG()[m] = A[m](); avRangeUI(); } };
+$('avFade').onchange = e => { AVS.fade = e.target.checked ? 1 : 0; setU('avFade', AVS.fade); drawAvBar(); };
+const setMask = () => { AVS.mask = ($('avMs').checked ? 1 : 0) + ($('avMv').checked ? 2 : 0) + ($('avMl').checked ? 4 : 0); setU('avMask', AVS.mask); };
+['avMs', 'avMv', 'avMl'].forEach(id => $(id).onchange = setMask);
+$('avOp').oninput = e => { LAY.modeOp = +e.target.value; $('avOpV').textContent = LAY.modeOp.toFixed(2); setU('modeOp', LAY.modeOp); $('mop').value = LAY.modeOp; $('mopv').textContent = LAY.modeOp.toFixed(2); };
+// readout at a ground point from the CPU copy of the grid's product images
+async function av26At(e, n) {
+  const g = activePatch && inPatch(e, n) ? Z[activePatch].g : OV;
+  try {
+    const [a, q] = await Promise.all([cpuImg(`data/${g.name}_av26.png`, g.nx, g.ny), cpuImg(`data/${g.name}_av26q.png`, g.nx, g.ny)]);
+    const i = Math.floor((e - g.e0) / g.step), j = Math.floor((g.n1 - n) / g.step); if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) return '';
+    const k = (j * g.nx + i) * 4, fl = a[k + 3];
+    if (!(fl & 1)) return '<table class="t"><tr><td>AVIRIS 2026</td><td class="small">no data here (outside the processed scenes)</td></tr></table>';
+    const dv = c => a[k + c] / 1275 - .05;
+    const snr = q[k] / 10, ndvi = q[k + 1] / 255 - .2, sig = q[k + 2] / 2550;
+    const fl_ = [fl & 2 ? 'shadow' : '', fl & 4 ? 'vegetation' : '', fl & 8 ? 'weak signal (<2σ)' : '', fl & 16 ? '<b style="color:#ff5ad9">clear Mg-smectite</b>' : ''].filter(Boolean).join(', ') || 'none';
+    return `<table class="t"><tr><td><b>AVIRIS 2026</b></td><td class="small">${g.step} m cell${g.step > 1 ? ' (overview; load the AOI for 1 m)' : ''}</td></tr>
+      <tr><td>Mg-OH 2.31</td><td><b>${dv(0).toFixed(3)}</b>${sig > 0 ? ` ± ${sig.toFixed(3)} · S/N ${snr.toFixed(1)}` : ''}</td></tr>
+      <tr><td>Carbonate 2.34</td><td>${dv(1).toFixed(3)}</td></tr><tr><td>Al-OH 2.20</td><td>${dv(2).toFixed(3)}</td></tr>
+      <tr><td>NDVI</td><td>${ndvi.toFixed(2)}</td></tr><tr><td>Flags</td><td>${fl_}</td></tr></table>`;
+  } catch (err) { return ''; }
+}
+// scatter: Li (log) vs band depth at the samples
+function spearman(x, y) {
+  const rk = a => { const o = a.map((v, i) => [v, i]).sort((p, q) => p[0] - q[0]), r = new Array(a.length); for (let i = 0; i < o.length;) { let j = i; while (j + 1 < o.length && o[j + 1][0] === o[i][0]) j++; for (let k = i; k <= j; k++) r[o[k][1]] = (i + j) / 2; i = j + 1; } return r; };
+  if (x.length < 4) return NaN; const rx = rk(x), ry = rk(y), n = x.length, mx = rx.reduce((s, v) => s + v, 0) / n, my = ry.reduce((s, v) => s + v, 0) / n;
+  let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < n; i++) { sxy += (rx[i] - mx) * (ry[i] - my); sxx += (rx[i] - mx) ** 2; syy += (ry[i] - my) ** 2; } return sxy / Math.sqrt(sxx * syy);
+}
+let SCP = [];
+function scVal(s, k) { const v = AV26S[s.id]; if (k === 'd231_25') return s.d231; if (['mgsm', 'mu', 'sap', 'dol'].includes(k)) { const c = CLS[s.id]; return c && c[k] != null ? c[k] : null; } if (!v) return null; return k === 'dmc' ? v.d231 - v.d234 : v[k]; }
+function drawScatter() {
+  const c = $('sc'), x = c.getContext('2d'), dpr = devicePixelRatio || 1, W = Math.max(220, c.clientWidth || 310), H = 230;
+  c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  const k = $('scX').value, pts = D.samples.filter(s => s.li != null && s.li > 0).map(s => ({ s, x: scVal(s, k), y: Math.log10(s.li) })).filter(p => p.x != null && isFinite(p.x));
+  const L = 44, R = 10, T = 18, B = 30;
+  x.font = '11px system-ui'; x.fillStyle = '#a3a9b3';
+  if (pts.length < 3) { x.fillText('Not enough samples with 2026 values yet.', L, H / 2); $('scStats').textContent = ''; SCP = []; return; }
+  const xs = pts.map(p => p.x).sort((a, b) => a - b), x0 = xs[Math.floor(xs.length * .01)], x1 = xs[Math.floor(xs.length * .99)] || xs.at(-1), pad = (x1 - x0) * .08 || .01;
+  const X0 = x0 - pad, X1 = x1 + pad, Y0 = 1, Y1 = 3.5;
+  const sx = v => L + (v - X0) / (X1 - X0) * (W - L - R), sy = v => H - B - (v - Y0) / (Y1 - Y0) * (H - T - B);
+  x.strokeStyle = '#353b46'; x.lineWidth = 1;
+  [10, 30, 100, 300, 1000, 3000].forEach(v => { const yy = sy(Math.log10(v)); x.beginPath(); x.moveTo(L, yy); x.lineTo(W - R, yy); x.stroke(); x.fillText(v, 6, yy + 4); });
+  const nt = 5; for (let i = 0; i <= nt; i++) { const v = X0 + (X1 - X0) * i / nt, xx = sx(v); x.beginPath(); x.moveTo(xx, T); x.lineTo(xx, H - B); x.stroke(); x.fillText(Math.abs(X1) > 50 ? v.toFixed(0) : v.toFixed(3), xx - 14, H - B + 13); }
+  x.fillText('Li (ppm)', 6, 10); x.textAlign = 'right'; x.fillText($('scX').selectedOptions[0].text, W - R, H - 4); x.textAlign = 'left';
+  SCP = pts.map(p => ({ ...p, px: sx(Math.min(Math.max(p.x, X0), X1)), py: sy(Math.min(Math.max(p.y, Y0), Y1)) }));
+  for (const p of SCP) { x.fillStyle = p.s.set === 'MH26' ? '#38c9b5' : '#ff9f43'; x.globalAlpha = .85;
+    if (p.s.set === 'MH26') { x.beginPath(); x.arc(p.px, p.py, 3.6, 0, 7); x.fill(); } else x.fillRect(p.px - 3.2, p.py - 3.2, 6.4, 6.4); }
+  x.globalAlpha = 1;
+  const st = set => { const P = pts.filter(p => set === 'all' || p.s.set === set); return [spearman(P.map(p => p.x), P.map(p => p.y)), P.length]; };
+  const [rm, nm] = st('MH26'), [rl, nl] = st('LiAm'), [ra, na] = st('all');
+  $('scStats').innerHTML = `Spearman ρ: MH26 <b>${isFinite(rm) ? rm.toFixed(2) : '–'}</b> (n ${nm}) · Li-Am <b>${isFinite(rl) ? rl.toFixed(2) : '–'}</b> (n ${nl}) · all ${isFinite(ra) ? ra.toFixed(2) : '–'} (n ${na})`;
+}
+function scNearest(ev) { const r = $('sc').getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top; let b = null, bd = 100; for (const p of SCP) { const d = (p.px - mx) ** 2 + (p.py - my) ** 2; if (d < bd) { bd = d; b = p; } } return b; }
+$('sc').addEventListener('pointermove', ev => { const p = scNearest(ev); $('scHover').textContent = p ? `${p.s.id} · Li ${Math.round(p.s.li)} ppm (${p.s.set === 'MH26' ? 'pLIBS' : 'ICP'}) · x ${Math.abs(p.x) > 50 ? p.x.toFixed(1) : p.x.toFixed(3)}` : ''; });
+$('sc').addEventListener('click', ev => { const p = scNearest(ev); if (!p) return; orbitAround(p.s.e, p.s.n, p.s.z); showCard(sampleHTML(p.s)); });
+$('scX').onchange = drawScatter;
+new ResizeObserver(() => { drawScatter(); drawAvBar(); }).observe($('bx-av26'));
+$('avAbout').innerHTML = `AVIRIS-5 L2A optimal-estimation reflectance (JPL, preliminary "REE testing" product, pge v1.3.4), flight 14 Nov 2026, Rainbow Valley lines over the Mud Hills; 0.4 m orthocorrected pixels averaged to 0.8 m and resampled to the viewer grids (1 m in AOIs, 4 m overview). ${AV26.scenes.length} scenes processed so far: native 0.4 m (lines 4–8), 0.5 m (lines 1–3) and 1.3 m (line-4 re-fly, which counts less where it overlaps finer lines). <b>Coverage now:</b> ${Object.entries(AV26.coverage).filter(([k]) => k === 'overview' || KEEP_AOI.includes(k)).map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(' · ')}. All scenes of lines 1–6 and the re-fly inside the viewer area are processed; lines 7–8 only where they touch the AOIs. The part of AOI1 without data lies outside the flight lines. Registration to the lidar: each scene is shifted by the offset that best matches its NIR brightness to lidar sun shading (${(() => { const v = Object.values(AV26.shifts || {}); if (!v.length) return 'n/a'; const m = v.map(x => Math.hypot(x[0], x[1])); return `0–${Math.max(...m).toFixed(1)} m, median ${m.sort((a, b) => a - b)[m.length >> 1].toFixed(1)} m`; })()}). Good-pixel stats: Mg-OH depth median ${ST.d231 ? ST.d231[3].toFixed(3) : '–'}, 90th percentile ${AV26.thr.d231_p90.toFixed(3)}. <b>Preliminary data: values may change with JPL's final processing.</b>`;
+
+// ---------- size sliders ----------
+$('lw').oninput = e => { SZ.line = +e.target.value; $('lwv').textContent = SZ.line.toFixed(1); setLineWidths(); };
+$('ic').oninput = e => { SZ.icon = +e.target.value; $('icv').textContent = SZ.icon.toFixed(1); markerSets.forEach(p => p.material.uniforms.size.value = p.material.userData.base * SZ.icon * renderer.getPixelRatio()); };
+$('tx').oninput = e => { SZ.text = +e.target.value; $('txv').textContent = SZ.text; document.documentElement.style.setProperty('--lbfs', SZ.text + 'px'); };
+// ---------- key findings (posters 1–4, field notes, AVIRIS coverage note) ----------
+const FIND = [
+ ['Lithium pattern (pLIBS, Oct 2026)', ['Highest pLIBS Li (≈400–660 ppm) sits from the Skyline tuff to ~100 m above it, in basal Upper Member lacustrine mudstones; Owl Camp post-trip scans (Mud 59–62, 400–630 ppm) follow the same pattern.',
+   'Fossil-bed, rhyolite and west-of-Carnivore samples are mostly <150 ppm. Exceptions: Mud 38–40 (Middle Mbr, 470–600) and East Owl Mud 50–51 (490–600; fits if the Li-Am Skyline call marks a fault repeat).',
+   'Gypsum-bearing Mud 26 reads 32 ppm next to a 1168 ppm Li-Am site — sulfate may be bad for Li retention in clays.',
+   'pLIBS vs Li-Am lab Li at nearby (not identical) sites: lab ≈ 2.0× pLIBS (median), Spearman ρ 0.50 (0.72 within 30 m). A real calibration needs pLIBS and XRF/ICP on the same pellets.']],
+ ['Stratigraphy & structure (poster 1)', ['Columns hung on the Skyline tuff reproduce the 2025 ties (Carnivore 387 m, Owl 167 m); the Carnivore rhyolite sits ~+157 m above the Skyline.',
+   '215 m of the 387 m below the Skyline in the Carnivore column is covered; on A–A′ the column base is only ~80–90 m below the Skyline, so MUD-8–12 may sit 140–290 m higher than assigned.',
+   'East end: East Owl / Owl Camp samples fall within ~5–25 m of their assigned heights on B–B′; the East Owl marker tuff fits the Dated-tuff call within 15 m (a Skyline call fits nearly as well — if Skyline, Mud 49–57 move down ~20 m).',
+   'Syncline hinge lies at or under the southern fault in the west and under the E–W fault in the east; the north limb is unmeasured in the east. MUD-21 should be re-checked.']],
+ ['AVIRIS / Li-clay proxy (poster 4)', ['Li tracks Mg (ρ 0.89, n = 164, Li-Am ICP); Li vs carbonate shows nothing. Target the Mg-OH smectite feature at ~2.31 µm.',
+   '29 Aug 2025 AVIRIS-5: 2.31 µm depth tracks pLIBS Li (ρ 0.59). Samples in clear Mg-smectite pixels: median 385 ppm (MH26 pLIBS) and 858 ppm (Li-Am ICP) vs 169–209 ppm in carbonate pixels.',
+   'Dolomite (~2.32 µm) can raise both windows — XRD on high-Li splits settles hectorite vs dolomite. Hectorite and Li-poor saponite look the same spectrally: ground truth is required.',
+   'At ~11 m pixels only ~7% of logged mudstone beds and no tuff marker beds are resolved; bed-scale mapping needs the drone.']],
+ ['14 Nov 2026 AVIRIS-5 flight (Rainbow Valley)', ['1 m pixels, 10 % overlap, clear skies. All 64 MH26 and 170/174 Li-Am samples are inside the swath (outside: RS22-065, -078, -080, -082). AOI2–9 100 % covered; AOI1 89 % (south edge).',
+   'Per-AOI overflight times are in each AOI card; fly the drone within ±30 min of those times. Peak sun drops ~0.2°/day after 14 Nov.']],
+ ['Where to drone next', ['AOI1 (East Owl / Owl Camp, S limb) and AOI2 (Carnivore–Steep, N limb) hold most samples and the highest Li: 6–7 batteries each.',
+   'Obliques: AOI1–4 and AOI7 have 1–6 % of ground >45° on canyon walls — add short oblique passes (headings in each AOI card). AOI6 is 30 % >45° and needs a facade mission.',
+   'Line of sight: move the pilot to the suggested observer spot for AOI1 2–6, AOI2 2–6, AOI4 1 & 3, AOI9 and corridor 1. AOI2 missions 2–5 still run >1 km from any one spot — plan a second observer.',
+   'Airspace: AOI3, AOI4 (2 & 3) and corridor 3 reach 35.058° N — confirm the R-2502 boundary. Rainbow Basin is a BLM ACEC: confirm UAS rules.']],
+ ['Where to RTK next', ['Use the suggested base per AOI; base radio line-of-sight covers only 19–48 % of AOIs 1–4, 6, 7 and 9 — log raw base data and PPK anything that drops to float.',
+   'GCPs: 74 of 81 suggested sites are <10°; move the steep ones (mostly AOI6) to the nearest flat bench. Apply a geoid model so RTK heights compare with the NAVD88 lidar.',
+   'Re-occupy samples with RTK (stake-out CSV) — phone GPS is ±7 m and sits ~2.5 m above the lidar on average.']],
+ ['Where to sample next', ['24 suggested AVIRIS validation sites (diamonds) across the Mg-OH range, on low-slope, single-unit pixels inside the drone AOIs and >40 m from existing samples: 3 × 3 pLIBS grid over the 10.8 m pixel + one composite for ICP/XRD; RTK the centre.',
+   `${X.unpaired.length} Li-Am sites in the area have no MH26 sample within 60 m (orange rings): resample these for same-site pLIBS-vs-ICP pairs, especially in the skipped central Mud Hills.`,
+   'Re-scan the post-trip samples (Mud 4, 55, 58–64) with matched surface prep and argon purge; press pellets and run pLIBS on the same pellets as lab XRF.',
+   'Open checks: Owl Camp order (OC23-030/032 vs Mud 60–61), the 2025 "Hemicyon tuff" label at Owl Canyon, RS22-065 latitude typo; Calico Mtns sites lie east of this lidar.']]
+];
+$('findings').innerHTML = FIND.map(([h, li], k) => `<details class="f"${k === 0 ? ' open' : ''}><summary>${h}</summary><ul>${li.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('');
+
+
+// ---------- movable / resizable control boxes ----------
+const BX = (() => {
+  const KEY = 'mudhills_layout_v3', ids = [...document.querySelectorAll('.box')].map(b => b.id.slice(3)).concat('nav');
+  const el = id => id === 'nav' ? $('nav') : $('bx-' + id);
+  const narrow = () => innerWidth < 760;
+  let z = 10, st = {};
+  try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && Math.abs(j.W - innerWidth) < 250 && Math.abs(j.H - innerHeight) < 250) st = j.st || {}; } catch (e) {}
+  const pos = b => [parseFloat(b.style.left) || 0, parseFloat(b.style.top) || 0];
+  const save = () => { try { const o = {}; ids.forEach(id => { const b = el(id), [x, y] = pos(b); o[id] = { x, y, w: b.style.width ? parseFloat(b.style.width) : null, h: b.style.height ? parseFloat(b.style.height) : null, open: !b.classList.contains('hide'), min: b.classList.contains('min') }; }); localStorage.setItem(KEY, JSON.stringify({ W: innerWidth, H: innerHeight, st: o })); } catch (e) {} };
+  function defaults() {
+    const W = innerWidth, H = innerHeight, R = W - 66, cw = Math.min(340, W - 80), D = {};
+    if (narrow()) { const sh = { x: 6, y: Math.round(H * .4), w: W - 66, h: Math.round(H * .58) - 6 };
+      ids.forEach(id => D[id] = { ...sh, open: false }); D.nav = { x: 6, y: H - 300, w: null, h: null, open: true, min: true }; return D; }
+    const col1 = R - cw, col2 = col1 - cw - 10, h1 = Math.round((H - 26) * .52), h2 = H - 26 - h1 - 8;
+    D.av26 = { x: 10, y: 104, w: Math.min(350, W - 90), h: Math.max(300, H - 114), open: true };
+    D.layers = { x: col1, y: 8, w: cw, h: Math.round(H * .42), open: false }; D.geology = { x: col1, y: 'below:layers', w: cw, h: 'fill', open: false };
+    ['display', 'samples', 'structure', 'drone', 'myaoi', 'notes'].forEach((id, k) => D[id] = { x: col2 - k * 14, y: 70 + k * 30, w: cw, h: null, open: false });
+    D.nav = { x: col1 - 200, y: H - 262, w: null, h: null, open: true };
+    return D;
+  }
+  function apply(id, o) {
+    const b = el(id); if (!o) return;
+    let y = o.y; if (typeof y === 'string') { const ref = el(y.split(':')[1]); y = (parseFloat(ref.style.top) || 0) + ref.offsetHeight + 8; }
+    b.style.left = o.x + 'px'; b.style.top = y + 'px'; b.style.right = 'auto'; b.style.bottom = 'auto';
+    if (o.w && id !== 'nav') b.style.width = o.w + 'px';
+    if (o.h === 'fill') b.style.height = Math.max(160, innerHeight - y - 10) + 'px'; else if (o.h && id !== 'nav') b.style.height = o.h + 'px';
+    b.classList.toggle('hide', !o.open); if (o.min != null && id !== 'nav') b.classList.toggle('min', !!o.min);
+    clamp(b); dockState();
+  }
+  function clamp(b) {
+    if (b.classList.contains('hide')) return;
+    const W = innerWidth, H = innerHeight, w = b.offsetWidth || 220;
+    let [x, y] = pos(b); x = Math.max(-(w - 80), Math.min(W - 80, x)); y = Math.max(0, Math.min(H - 36, y));
+    b.style.left = x + 'px'; b.style.top = y + 'px';
+    if (b.id !== 'nav' && b.offsetHeight > H - y - 4 && !b.classList.contains('min')) b.style.height = Math.max(120, H - y - 6) + 'px';
+  }
+  function front(b) { b.style.zIndex = ++z; }
+  function dockState() { document.querySelectorAll('#dock [data-box]').forEach(btn => btn.classList.toggle('on', !el(btn.dataset.box).classList.contains('hide'))); }
+  function open(id) {
+    const b = el(id);
+    if (narrow() && id !== 'nav') ids.forEach(o => { if (o !== id && o !== 'nav') el(o).classList.add('hide'); });
+    b.classList.remove('hide'); b.classList.remove('min'); clamp(b); front(b); dockState(); save();
+  }
+  function close(id) { el(id).classList.add('hide'); dockState(); save(); }
+  function toggle(id) { el(id).classList.contains('hide') ? open(id) : close(id); }
+  function drag(handle, b, mode) {
+    handle.addEventListener('pointerdown', e => {
+      if (e.target.closest('button') && mode === 'move') return;
+      e.preventDefault(); front(b); handle.setPointerCapture(e.pointerId);
+      const sx = e.clientX, sy = e.clientY, ox = b.offsetLeft, oy = b.offsetTop, ow = b.offsetWidth, oh = b.offsetHeight;
+      const mv = ev => {
+        if (mode === 'move') { b.style.left = (ox + ev.clientX - sx) + 'px'; b.style.top = (oy + ev.clientY - sy) + 'px'; }
+        else { b.style.width = Math.max(200, ow + ev.clientX - sx) + 'px'; b.style.height = Math.max(90, oh + ev.clientY - sy) + 'px'; }
+      };
+      const up = () => { handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); clamp(b); save(); };
+      handle.addEventListener('pointermove', mv); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+    });
+  }
+  ids.forEach(id => {
+    const b = el(id);
+    b.addEventListener('pointerdown', () => front(b), true);
+    if (id === 'nav') { drag($('navHead'), b, 'move'); return; }
+    drag(b.querySelector('.bh'), b, 'move'); drag(b.querySelector('.rz'), b, 'size');
+    b.querySelector('.bmin').onclick = () => { b.classList.toggle('min'); save(); };
+    b.querySelector('.bcl').onclick = () => close(id);
+    b.querySelector('.bh').addEventListener('dblclick', e => { if (!e.target.closest('button')) { b.classList.toggle('min'); save(); } });
+  });
+  document.querySelectorAll('#dock [data-box]').forEach(btn => btn.onclick = () => toggle(btn.dataset.box));
+  $('layoutReset').onclick = () => { st = {}; try { localStorage.removeItem(KEY); } catch (e) {} const D = defaults(); ['layers', ...ids.filter(i => i !== 'layers')].forEach(id => { const b = el(id); b.style.width = b.style.height = ''; apply(id, D[id]); }); save(); };
+  const D = defaults(); ['layers', ...ids.filter(i => i !== 'layers')].forEach(id => apply(id, { ...D[id], ...(st[id] || {}) }));
+  if (narrow() && !Object.keys(st).length) open('av26');
+  addEventListener('resize', () => ids.forEach(id => clamp(el(id))));
+  return { open, close, toggle, save, el };
+})();
+
+// ---------- navigation pad + image controls ----------
+const nav = $('nav');
+$('navToggle').onclick = () => { nav.classList.toggle('min'); $('navToggle').textContent = nav.classList.contains('min') ? '✥ Controls' : 'Hide'; };
+$('navShow').onclick = () => { BX.open('nav'); nav.classList.remove('min'); $('navToggle').textContent = 'Hide'; };
+if (innerWidth < 500) { nav.classList.add('min'); $('navToggle').textContent = '✥ Controls'; }
+const sph = new THREE.Spherical(), off = new THREE.Vector3(), fwd = new THREE.Vector3(), rgt = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+let tween = null;
+function stopTween() { tween = null; }
+function getState() { off.copy(camera.position).sub(controls.target); sph.setFromVector3(off); return { t: controls.target.clone(), r: sph.radius, th: sph.theta, ph: sph.phi }; }
+function setState(st) { sph.set(st.r, st.ph, st.th); off.setFromSpherical(sph); controls.target.copy(st.t); camera.position.copy(st.t).add(off); controls.update(); }
+const maxPh = () => controls.maxPolarAngle;
+function act(a, dt) { // dt in seconds
+  stopTween(); const st = getState();
+  if (a === 'orbL') st.th -= 1.1 * dt; else if (a === 'orbR') st.th += 1.1 * dt;
+  else if (a === 'tiltU') st.ph = Math.max(0.02, st.ph - 0.7 * dt); else if (a === 'tiltD') st.ph = Math.min(maxPh(), st.ph + 0.7 * dt);
+  else if (a === 'zIn') st.r = Math.max(30, st.r * Math.pow(0.35, dt)); else if (a === 'zOut') st.r = Math.min(45000, st.r / Math.pow(0.35, dt));
+  else { // pan along the ground in the camera's heading frame
+    camera.getWorldDirection(fwd); fwd.y = 0; if (fwd.lengthSq() < 1e-6) fwd.set(-Math.sin(st.th), 0, -Math.cos(st.th)); fwd.normalize();
+    rgt.crossVectors(fwd, UP).normalize();
+    const step = st.r * 0.7 * dt;
+    if (a === 'panF') st.t.addScaledVector(fwd, step); if (a === 'panB') st.t.addScaledVector(fwd, -step);
+    if (a === 'panR') st.t.addScaledVector(rgt, step); if (a === 'panL') st.t.addScaledVector(rgt, -step);
+    const h = heightAt(st.t.x + E0, -st.t.z + N0); if (!isNaN(h)) st.t.y = (h - ZR) * VE;
+  }
+  setState(st);
+}
+let holdA = null, holdT = 0, SPACE = false;
+function startHold(a) { holdA = a; holdT = performance.now(); act(a, 0.18); }
+function endHold() { holdA = null; }
+nav.querySelectorAll('[data-a]').forEach(b => {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); startHold(b.dataset.a); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, endHold));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+function animateTo(target, r, th, ph, ms = 650) {
+  const a = getState();
+  let d = th - a.th; d = Math.atan2(Math.sin(d), Math.cos(d));
+  tween = { a, b: { t: target, r, th: a.th + d, ph }, t0: performance.now(), ms };
+}
+function stepTween(now) {
+  if (!tween) return; const k = Math.min(1, (now - tween.t0) / tween.ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  const { a, b } = tween;
+  setState({ t: a.t.clone().lerp(b.t, e), r: a.r + (b.r - a.r) * e, th: a.th + (b.th - a.th) * e, ph: a.ph + (b.ph - a.ph) * e });
+  if (k >= 1) tween = null;
+}
+const deg = Math.PI / 180;
+// compass azimuth (deg, clockwise from north) of the camera *from* the target -> spherical theta
+const thFromAz = az => Math.atan2(Math.sin(az * deg), -Math.cos(az * deg));
+function view(v) {
+  const st = getState();
+  if (v === 'reset') { stopTween(); resetView(); return; }
+  if (v === 'top') return animateTo(st.t, st.r, st.th, 0.02);
+  if (v === 'low') return animateTo(st.t, Math.min(st.r, 2500), st.th, 1.38);
+  if (v === 'aoi') {
+    const g = activePatch ? G.grids.find(x => x.name === activePatch) : OV;
+    const e = g.e0 + g.nx * g.step / 2, n = g.n1 - g.ny * g.step / 2, h = heightAt(e, n);
+    const span = Math.max(g.nx * g.step, g.ny * g.step / Math.max(.5, camera.aspect));
+    return animateTo(new THREE.Vector3(e - E0, ((isNaN(h) ? 950 : h) - ZR) * VE, -(n - N0)), span * 1.05, st.th, 0.75);
+  }
+  animateTo(st.t, st.r, thFromAz(+v), Math.min(st.ph, 1.05) < 0.3 ? 0.8 : st.ph);
+}
+nav.querySelectorAll('[data-v]').forEach(b => b.onclick = () => view(b.dataset.v));
+window.__view = view; window.__ctl = controls; window.__orbit = (e, n, h) => orbitAround(e, n, h);
+$('compass').onclick = () => { const st = getState(); animateTo(st.t, st.r, thFromAz(180), st.ph); };
+$('spinBtn').onclick = () => { controls.autoRotate = !controls.autoRotate; controls.autoRotateSpeed = 1.2; $('spinBtn').classList.toggle('on', controls.autoRotate); };
+function orbitAround(e, n, h) { const st = getState(); animateTo(new THREE.Vector3(e - E0, (h - ZR) * VE, -(n - N0)), Math.min(st.r, 1500), st.th, st.ph); }
+renderer.domElement.addEventListener('dblclick', e => { if (UA.draw) { drawEnd(true); return; } const hit = groundHit(e.clientX, e.clientY); if (hit) orbitAround(...hit); });
+controls.addEventListener('start', stopTween);
+// keyboard
+const KEYS = { ArrowUp: 'panF', ArrowDown: 'panB', ArrowLeft: 'panL', ArrowRight: 'panR', q: 'orbL', e: 'orbR', w: 'tiltU', s: 'tiltD', '+': 'zIn', '=': 'zIn', '-': 'zOut', '_': 'zOut' };
+addEventListener('keydown', ev => {
+  if (ev.target.closest && ev.target.closest('input,select,textarea')) return;
+  if (UA.draw) { if (ev.key === 'Enter') { drawEnd(true); return; } if (ev.key === 'Escape') { drawEnd(false); return; } if (ev.key === 'Backspace') { ev.preventDefault(); UA.draw.pts.pop(); updDraw(); return; } }
+  const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+  if (KEYS[k]) { ev.preventDefault(); if (holdA !== KEYS[k]) startHold(KEYS[k]); }
+  else if (k === 't') view('top'); else if (k === 'y') avFlipYear(); else if (k === 'n') $('compass').click(); else if (k === 'r') view('reset'); else if (k === 'p') $('spinBtn').click();
+  else if (k === ' ') { ev.preventDefault(); if (!SPACE) { SPACE = true; controls.mouseButtons.LEFT = THREE.MOUSE.PAN; renderer.domElement.style.cursor = 'grab'; tip.style.display = 'none'; } }
+});
+addEventListener('keyup', ev => { const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key; if (KEYS[k] === holdA) endHold();
+  if (k === ' ') { SPACE = false; controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE; renderer.domElement.style.cursor = ''; } });
+renderer.domElement.addEventListener('pointerdown', () => { if (SPACE) renderer.domElement.style.cursor = 'grabbing'; });
+renderer.domElement.addEventListener('pointerup', () => { if (SPACE) renderer.domElement.style.cursor = 'grab'; });
+addEventListener('blur', () => { endHold(); SPACE = false; controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE; renderer.domElement.style.cursor = ''; });
+// HUD: heading, tilt, range + compass needle
+const needle = document.getElementById('needle'); const hud = $('hud');
+let lastHud = 0;
+function updNav(now) {
+  if (holdA) { const dt = Math.min(0.05, (now - (updNav.prev || now)) / 1000); if (now - holdT > 200) act(holdA, dt); }
+  updNav.prev = now; stepTween(now);
+  if (now - lastHud < 80) return; lastHud = now;
+  camera.getWorldDirection(fwd);
+  const head = (Math.atan2(fwd.x, -fwd.z) / deg + 360) % 360, tilt = 90 - Math.acos(Math.max(-1, Math.min(1, -fwd.y))) / deg;
+  needle.setAttribute('transform', `rotate(${-head})`);
+  const rng = camera.position.distanceTo(controls.target);
+  buildBedding(Math.min(160, Math.max(6, rng * 0.016)));
+  hud.textContent = `hdg ${head.toFixed(0).padStart(3, '0')}° · tilt ${(90 - tilt).toFixed(0)}° · ${rng > 2000 ? (rng / 1000).toFixed(1) + ' km' : rng.toFixed(0) + ' m'}`;
+  // keep the pad clear of an open info card on narrow screens
+}
+// image controls
+const imgCtl = [['br', 'bright', 'brv', 2], ['ct', 'contr', 'ctv', 2], ['st', 'satur', 'stv', 2], ['hk', 'hsK', 'hkv', 2]];
+imgCtl.forEach(([id, u, lab, d]) => $(id).oninput = e => { IMG[u] = +e.target.value; $(lab).textContent = (+e.target.value).toFixed(d); setU(u, IMG[u]); });
+$('imgReset').onclick = () => { const def = { bright: 0, contr: 1, satur: 1, hsK: 1 }; imgCtl.forEach(([id, u, lab, d]) => { $(id).value = def[u]; $(id).dispatchEvent(new Event('input')); }); };
+const skyTex = (() => { const c = document.createElement('canvas'); c.width = 2; c.height = 256; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#5f8fc9'); g.addColorStop(.6, '#b9d0e8'); g.addColorStop(1, '#e8eef4'); x.fillStyle = g; x.fillRect(0, 0, 2, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+$('bg').onchange = e => { const v = e.target.value; scene.background = v === 'sky' ? skyTex : new THREE.Color(v); document.body.style.background = v === 'sky' ? '#b9d0e8' : v; const light = v === '#e9ecef' || v === 'sky'; document.querySelectorAll('#top h1,#sub').forEach(el => el.style.filter = light ? 'invert(1)' : ''); };
+
+// ---------- hover tooltips ----------
+const tip = $('tip'); let hoverOn = true;
+$('oHover').onchange = e => { hoverOn = e.target.checked; if (!hoverOn) tip.style.display = 'none'; };
+function nearestSample(cx, cy, px = 16) {
+  let best = null, bd = px * px;
+  for (const p of pickables) {
+    if (!['sample', 'bed', 'target'].includes(p.kind) || !vis[p.g]) continue;
+    tmpV.set(p.d.e - E0, (p.d.z - ZR) * VE + p.lift + (p.lf ? LIFT : 0), -(p.d.n - N0)).project(camera);
+    if (tmpV.z > 1) continue;
+    const sx = (tmpV.x + 1) / 2 * innerWidth, sy = (1 - tmpV.y) / 2 * innerHeight, d = (sx - cx) ** 2 + (sy - cy) ** 2;
+    if (d < bd) { bd = d; best = p; }
+  }
+  return best;
+}
+let hoverQ = null;
+renderer.domElement.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && hoverOn && !e.buttons) hoverQ = [e.clientX, e.clientY]; else if (e.buttons) tip.style.display = 'none'; });
+renderer.domElement.addEventListener('pointerleave', () => { hoverQ = null; tip.style.display = 'none'; });
+function updHover() {
+  if (!hoverQ || SPACE) return; const [x, y] = hoverQ; hoverQ = null;
+  const s = nearestSample(x, y);
+  if (!s) { tip.style.display = 'none'; renderer.domElement.style.cursor = ''; return; }
+  renderer.domElement.style.cursor = 'pointer';
+  const key = s.kind + (s.d.id || s.d.t || s.d.e); if (tip.dataset.id !== key) { tip.innerHTML = tipHTML(s); tip.dataset.id = key; }
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(innerWidth - w - 8, x + 16) + 'px'; tip.style.top = Math.max(8, Math.min(innerHeight - h - 8, y - h / 2)) + 'px';
+}
+// ---------- band-depth overlay ----------
+$('oBD').onchange = async e => { BD.on = e.target.checked ? 1 : 0; $('bdBox').style.display = BD.on ? 'block' : 'none'; if (BD.on) await needAviris(); setU('ovOn', BD.on); };
+$('bdBand').onchange = e => { BD.band = +e.target.value; setU('ovBand', BD.band); $('bdTRow').style.display = $('bdRamp').style.display = BD.band === 3 ? 'none' : ''; };
+$('bdO').oninput = e => { BD.op = +e.target.value; $('bdOv').textContent = BD.op.toFixed(2); setU('ovOp', BD.op); };
+$('bdT').oninput = e => { BD.thr = +e.target.value / 100; $('bdTv').textContent = e.target.value; setU('ovThr', BD.thr); };
+
+// ---------- go ----------
+await loadCloud(OV);
+heightAt0 = (e, n) => heightAt(e, n);
+pickables.forEach(p => { if (p.kind === 'section') p.d.z = heightAt(p.d.e, p.d.n); });
+placePanels();
+rebuildB3(true);
+// fix mission waypoint drop lines now that heights exist
+lineObjs.forEach(o => { if (o.tag === 'drop') { for (let k = 1; k < o.pts.length; k += 2) o.pts[k][2] = heightAt(o.pts[k][0], o.pts[k][1]); updLine(o); } });
+D.aois.forEach(a => a.lab.z = heightAt(a.cx, a.cy));
+// collaborator defaults: AVIRIS 2026 Mg-OH over the satellite; planning layers start hidden
+// AVIRIS-reading preset: samples, bedding strike/dip symbols, AOI 1–4 outlines; everything else off
+['oMis', 'oRTK', 'oTgt', 'oX3', 'oSec', 'oTr', 'oGaia', 'b3Pl', 'b3Ln', 'b3Tr', 'oPme', 'oPus', 'oUfill', 'oGfill', 'oBD', 'oLab', 'oUnp'].forEach(id => { const el = $(id); if (el && el.checked) { el.checked = false; el.onchange({ target: el }); } });
+{ const el = $('lfTop'); if (el && !el.checked) { el.checked = true; el.onchange({ target: el }); } } // keep strike/dip symbols visible over the terrain
+LAY.modeOp = .8; setU('modeOp', .8); $('mop').value = .8; $('mopv').textContent = '0.80';
+setMode(10); needSat(); updSurface(); resetView(); drawScatter();
+try { (JSON.parse(localStorage.getItem('mudhills_user_aois_v1') || '[]')).forEach(o => addUA(o, false)); } catch (e) {}
+uaList();
+window.__ua = { start: drawStart, add: drawAdd, end: drawEnd, list: UA.list, addUA, csv: litchiCSV };
+$('load').remove();
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); setU('pxScale', pxScale()); lineRes.set(innerWidth, innerHeight); });
+setU('pxScale', pxScale());
+renderer.setAnimationLoop(now => { updNav(now); updHover(); controls.update(); renderer.render(scene, camera); updLabels(); });
+window.__ok = true;
+</script></body></html>

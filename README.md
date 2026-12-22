@@ -23,6 +23,7 @@ The site uses a two-column layout with an iframe-based content loader and a fixe
 - **Pliocene Sea Level Inundation Model** - Evaluating marine incursion hypotheses
 - **Half-Channel Flume Erosion Model** - Sediment transport simulation
 - **Amino Acid δ15N Explorer (Glx–Phe–Thr)** - Drop in amino acid nitrogen isotope data and compare it with the mammal dataset of Tejada (2026): clustering, discriminant analysis and scaling relationships
+- **Mud Hills 3D Lidar Viewer (Barstow Formation)** - 1 m lidar terrain with AVIRIS-5 (Nov 2026 and Aug 2025) clay/carbonate band depths, Mg-smectite unmixing, samples, bedding and drone/RTK plans (`mudhills-3d-lidar-viewer/`)
 
 ### 3D Prints & Tools
 - **Sediment Mill** - Custom optical engineering for particle analysis
