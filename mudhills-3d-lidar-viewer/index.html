@@ -53,6 +53,12 @@ label.ck{display:flex;align-items:center;gap:7px;padding:3px 0;cursor:pointer}
 label.rg{display:block;color:var(--mut);margin-top:4px}
 input[type=range]{width:100%}
 .sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.aoinav{display:flex;gap:4px;align-items:center;margin:2px 0 4px}.aoinav select{flex:1;min-width:0}.aoinav .b{margin:0;padding:4px 9px}
+.aoirow{display:flex;align-items:center;gap:6px;margin:2px -4px;padding:3px 4px;border-radius:6px}.aoirow.cur{background:rgba(91,139,214,.22);outline:1px solid rgba(91,139,214,.6)}
+.aoirow a{color:var(--fg);flex:1;text-decoration:none}.aoirow a:hover{text-decoration:underline}
+.aoirow .ib{background:none;border:1px solid var(--line);color:var(--mut);border-radius:5px;padding:1px 6px;font-size:12px;cursor:pointer}.aoirow .ib:hover{color:var(--fg);border-color:var(--mut)}
+.aoirow .ib.del:hover{color:#ff8a80;border-color:#a33}.aoirow .cf{display:none;gap:4px;align-items:center;font-size:11.5px;color:#ff8a80}.aoirow.ask .cf{display:flex}.aoirow.ask .del{display:none}
+.lb.dib{color:#1a1a1a;background:rgba(255,250,235,.82);font-weight:600}
 .leg{font-size:11.5px;color:var(--mut);margin:3px 0}
 .leg span{margin-right:8px;white-space:nowrap}
 #libar{height:10px;border-radius:3px;margin:3px 0 1px}
@@ -120,7 +126,7 @@ details.f{margin:4px 0}details.f summary{cursor:pointer;color:var(--fg);font-wei
 </ul>
 <h3>Raster layers</h3>
 <ul>
-<li><b>Map units</b>: Dibblee's Opal Mountain and Lane Mountain quadrangles (Dibblee 1960; Dibblee &amp; Minch 2008, DF-403), digitised by C. Bucholz (Geologic_Units.shp), rasterised at 1 m: Tbs mudstone, Tbl limestone, Tbls, Tbc Owl Conglomerate, Tbfg, Tbr, Tp Pickhandle and the volcanics. Quaternary is not digitised and shows as unmapped. <b>Unit outlines</b>: the same polygons as lines, coloured by unit; the Anderson 2025 outlines (Qa, Tbu, Tbm, Tbc, Tp, Gr) are kept as a second layer. The USGS I-592 Daggett quadrangle (Dibblee 1970) ends at 35.0° N, south of the Mud Hills, so it is not shown.</li>
+<li><b>Map units</b>: Dibblee's Opal Mountain and Lane Mountain quadrangles (Dibblee 1960; Dibblee &amp; Minch 2008, DF-403), digitised by C. Bucholz (Geologic_Units.shp), rasterised at 1 m: Tbs mudstone, Tbl limestone, Tbls, Tbc Owl Conglomerate, Tbfg, Tbr, Tp Pickhandle and the volcanics. Quaternary is not digitised and shows as unmapped. <b>Unit outlines</b>: the same polygons as lines, coloured by unit; the Anderson 2025 map (Qa, Tbu, Tbm, Tbc, Tp, Gr) is kept for comparison as outlines, a fill (rasterised at 1 m, stored in the green channel of the per-polygon raster) and the Oct 2026 traces. The Dibblee / My map / Both buttons in the Geology box switch between them. The USGS I-592 Daggett quadrangle (Dibblee 1970) ends at 35.0° N, south of the Mud Hills, so it is not shown.</li>
 <li><b>AVIRIS-5</b>: 29 Aug 2025 L2A reflectance, line AV520250829t182412 (10.8 m pixels). Continuum-removed band depths: Mg-OH d231 (2.305–2.317 µm), carbonate d234 (2.338–2.352 µm), Al-OH d220. Shoulders 2.255–2.275 and 2.375–2.395 µm (Al-OH: 2.12–2.14 and 2.245–2.26 µm). Each is stretched 2–98 % and resampled (nearest) onto the lidar grid. EPSG:32611 vs 26911 differ by ~1 m, which is negligible at this pixel size.</li>
 <li><b>Clear Mg-smectite</b>: d231 in the top 10 % of the scene, d231 − d234 in the top 25 %, and NDVI below 0.25. These thresholds are relative to this scene.</li>
 <li><b>Layering</b>: the satellite is the basemap. One draped layer (relief, slope, map units, AVIRIS, …) sits over it at an adjustable opacity, then optional unit fills (Dibblee by unit, or one colour per polygon), then the band-depth overlay. Turn the basemap off to see a layer at full strength over the hillshade. The per-polygon fill comes from Geologic_Units.shp rasterised per polygon, so each polygon gets its own colour. “Move landscape” shifts only the terrain surface, not the overlays.</li>
@@ -361,18 +367,27 @@ details.f{margin:4px 0}details.f summary{cursor:pointer;color:var(--fg);font-wei
 <div><button class="b" id="cpTgt">Copy validation-site CSV</button></div>
 </div><div class="rz" title="Drag to resize"></div></div>
 <div class="box hide" id="bx-geology"><div class="bh"><span class="bt">🪨 Geology & map</span><button class="bmin" title="Collapse / expand">▾</button><button class="bcl" title="Close (reopen from the dock)">✕</button></div><div class="bb">
-<h2>Mapped traces & field data</h2>
-<label class="ck"><input checked="" id="oTr" type="checkbox"/> Mapped traces <span class="leg" style="margin:0">(Dibblee: <span style="color:#ffb347">Skyline tuff</span> <span style="color:#ff5a5a">faults</span> <span style="color:#c88cff">syncline</span>, darker = concealed/inferred; Oct 2026 in pale: <span style="color:#ffd2d2">faults</span> <span style="color:#ffe6b3">Skyline</span> <span style="color:#ff8fd0">rhyolite</span>)</span></label>
+<h2>Geologic map — Dibblee (main)</h2>
+<div class="small" style="margin-bottom:4px">Dibblee 1960, Opal Mountain &amp; Lane Mountain quads (Dibblee &amp; Minch 2008, DF-403), digitised by C. Bucholz.</div>
+<div class="avgrid" id="gmCmp" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:6px"><button data-g="d">Dibblee<small>main map</small></button><button data-g="m">My map<small>Anderson 2025–26</small></button><button data-g="b">Both<small>to compare</small></button></div>
+<label class="ck"><input id="oUfill" type="checkbox"/> <b>Fill</b> — Dibblee map units</label>
+<label class="rg" style="padding-left:24px">Opacity <b id="uopv">0.50</b><input id="uop" max="1" min="0.05" step="0.05" type="range" value="0.5"/></label>
+<label class="ck"><input id="oPus" type="checkbox"/> Unit outlines — Dibblee, coloured by unit</label>
+<label class="ck"><input checked="" id="oTr" type="checkbox"/> Dibblee traces <span class="leg" style="margin:0">(<span style="color:#ffb347">Skyline tuff</span> <span style="color:#ff5a5a">faults</span> <span style="color:#c88cff">syncline</span>; darker = concealed/inferred)</span></label>
+<label class="ck"><input id="oDibL" type="checkbox"/> Unit labels — Dibblee</label>
+<label class="ck"><input id="oGfill" type="checkbox"/> <b>Fill</b> — Dibblee polygons, one colour per polygon <span class="small">(for picking out individual polygons)</span></label>
+<label class="rg" style="padding-left:24px">Opacity <b id="gopv">0.50</b><input id="gop" max="1" min="0.05" step="0.05" type="range" value="0.5"/></label>
+<div id="dibLeg" class="leg" style="display:flex;flex-wrap:wrap;gap:2px 10px;margin:4px 0 2px;font-size:11.5px"></div>
+<h2>Compare — my map (Anderson 2025–26)</h2>
+<label class="ck"><input id="oTrM" type="checkbox"/> My mapped traces, Oct 2026 <span class="leg" style="margin:0">(<span style="color:#ffd2d2">faults</span> <span style="color:#ffe6b3">Skyline</span> <span style="color:#e6ccff">syncline</span> <span style="color:#ff8fd0">rhyolite</span>)</span></label>
+<label class="ck"><input id="oPme" type="checkbox"/> Unit outlines — my map</label>
+<label class="ck"><input id="oMfill" type="checkbox"/> <b>Fill</b> — my map units <span class="small">(Qa, Tbu, Tbm, Tbc, Tp, Gr)</span></label>
+<label class="rg" style="padding-left:24px">Opacity <b id="mfopv">0.50</b><input id="mfop" max="1" min="0.05" step="0.05" type="range" value="0.5"/></label>
+<div id="myLeg" class="leg" style="display:flex;flex-wrap:wrap;gap:2px 10px;margin:4px 0 2px;font-size:11.5px"></div>
+<h2>Field data</h2>
 <label class="ck"><input id="oGaia" type="checkbox"/> Gaia GPS tracks (2025–26 traverses)</label>
 <label class="ck"><input checked="" id="oBed" type="checkbox"/> <span class="sw" style="background:#5ad1ff"></span>Bedding strike/dip <span class="small">(2025 <span style="color:#5ad1ff">■</span>, 2026 <span style="color:#ffa64d">■</span>, Dibblee 1960 <span style="color:#f0a6ff">■</span>)</span></label>
 <label class="ck" style="padding-left:24px"><input id="oBedLab" type="checkbox"/> Dip values as labels</label>
-<h2>Map units</h2>
-<label class="ck"><input id="oPme" type="checkbox"/> Unit outlines — my map (Anderson 2025)</label>
-<label class="ck"><input id="oPus" type="checkbox"/> Unit outlines — Dibblee (Geologic_Units.shp, C. Bucholz), coloured by unit</label>
-<label class="ck"><input id="oUfill" type="checkbox"/> <b>Fill</b> — Dibblee map units (digitised by C. Bucholz)</label>
-<label class="rg" style="padding-left:24px">Opacity <b id="uopv">0.50</b><input id="uop" max="1" min="0.05" step="0.05" type="range" value="0.5"/></label>
-<label class="ck"><input id="oGfill" type="checkbox"/> <b>Fill</b> — Dibblee polygons, one colour per polygon <span class="small">(for picking out individual polygons)</span></label>
-<label class="rg" style="padding-left:24px">Opacity <b id="gopv">0.50</b><input id="gop" max="1" min="0.05" step="0.05" type="range" value="0.5"/></label>
 <h2>Line features</h2>
 <label class="rg">Height above ground <b id="lfv">0</b> m <span class="small">(strike/dip, faults, traces, outlines, AOIs)</span><input id="lf" max="300" min="0" step="2" type="range" value="0"/></label>
 <label class="ck"><input id="lfTop" type="checkbox"/> Draw line features on top (never hidden by terrain)</label>
@@ -416,7 +431,12 @@ details.f{margin:4px 0}details.f summary{cursor:pointer;color:var(--fg);font-wei
 <div class="small">CSV in NAD83 / UTM 11N (EPSG:26911), elevations NAVD88 m from the lidar DTM. Paste into Emlid Flow / Survey CE or a spreadsheet.</div>
 <div><button class="b" id="cpRTK">Copy base + GCP CSV</button><button class="b" id="cpSt">Copy sample stake-out CSV</button><span id="copied"></span></div>
 </div><div class="rz" title="Drag to resize"></div></div>
-<div class="box hide" id="bx-myaoi"><div class="bh"><span class="bt">✏︎ My areas of interest</span><button class="bmin" title="Collapse / expand">▾</button><button class="bcl" title="Close (reopen from the dock)">✕</button></div><div class="bb">
+<div class="box hide" id="bx-myaoi"><div class="bh"><span class="bt">✏︎ Areas of interest</span><button class="bmin" title="Collapse / expand">▾</button><button class="bcl" title="Close (reopen from the dock)">✕</button></div><div class="bb">
+<div class="aoinav"><button class="b" id="aoiPrev" title="Previous AOI ( [ )">◀</button><select id="aoiJump" title="Go to an AOI"></select><button class="b" id="aoiNext" title="Next AOI ( ] )">▶</button></div>
+<div class="small" id="aoiPos" style="margin:-2px 0 6px">Step through every AOI with ◀ ▶ or the [ and ] keys; the map flies to each one.</div>
+<h2>Survey AOIs <span class="small" style="text-transform:none;letter-spacing:0">1 m lidar · drone / RTK plans</span></h2>
+<div id="aoiFixedList"></div>
+<h2>My drawn AOIs</h2>
 <div><button class="b" id="drawBtn" style="background:#24476e">✏︎ Draw new AOI</button><button class="b" id="uaAll">⧉ All as GeoJSON</button><button class="b" id="uaClear" style="color:#ff8a80">🗑 Clear all</button><span class="small" id="uaAllMsg"></span></div>
 <div id="uaConfirm" style="display:none;margin:6px 0;padding:7px 9px;border:1px solid #a33;border-radius:7px;background:rgba(120,20,20,.25);font-size:12px">Delete <b id="uaCount">0</b> drawn AOI(s) and their missions from this browser? This cannot be undone. Copy the GeoJSON first if you want to keep them.<div style="margin-top:5px"><button class="b" id="uaClearYes" style="background:#7a2323">Delete all</button><button class="b" id="uaClearNo">Cancel</button></div></div>
 <div class="small">Tap the ground to place corners; double-tap, Enter or Finish to close (Backspace undoes, Esc cancels). Each AOI gets stats and a terrain-following Litchi mission. AOIs are saved in this browser.</div>
@@ -477,12 +497,13 @@ async function needAviris() {
 // ---------- point cloud shader ----------
 // ---- shared colour pipeline: satellite basemap -> draped layer -> unit fills -> band-depth overlay -> image adjustments ----
 const COMMON = `
-uniform int mode, ovOn, ovBand, satOn, uOn, gOn, satSrc, avMask, avFade, avEp;
+uniform int mode, ovOn, ovBand, satOn, uOn, gOn, mOn, satSrc, avMask, avFade, avEp;
 uniform float avLo, avHi;
-uniform float bandS, bright, contr, satur, hsK, ovOp, ovThr, modeOp, uOp, gOp, satShade;
+uniform float bandS, bright, contr, satur, hsK, ovOp, ovThr, modeOp, uOp, gOp, mOp, satShade;
 uniform vec4 ovr;
 uniform sampler2D avBD, avTC;
 uniform vec3 unitCol[17];
+uniform vec3 myCol[7];
 vec3 magma(float t){ t=clamp(t,0.,1.);
   vec3 a=vec3(.0,.0,.02),b=vec3(.32,.07,.49),c=vec3(.72,.22,.47),d=vec3(.99,.54,.38),e=vec3(.99,.99,.75);
   return t<.25?mix(a,b,t/.25):t<.5?mix(b,c,(t-.25)/.25):t<.75?mix(c,d,(t-.5)/.25):mix(d,e,(t-.75)/.25); }
@@ -534,7 +555,7 @@ vec3 layerCol(int m, float hs, float slope, int unit, float mask, float z, vec2 
   else if(m==9){ if(dot(live,vec3(1.))>.004) c=live*mix(1., .62+.75*hs, .45*hsK); }
   return c;
 }
-vec3 finalCol(vec3 sat, float hsRaw, float slope, float ub, float uid, float z, vec2 guv, vec3 live, vec4 av, vec3 avq, vec3 avt){
+vec3 finalCol(vec3 sat, float hsRaw, float slope, float ub, vec2 ug, float z, vec2 guv, vec3 live, vec4 av, vec3 avq, vec3 avt){
   float hs=clamp(mix(.62,hsRaw,hsK),0.,1.); float mask=ub>=127.5?1.:0.; int unit=int(mod(ub+.5,128.));
   bool hasSat = satOn==1 && dot(sat,vec3(1.))>.004;
   vec3 base = hasSat ? sat*mix(1., .62+.75*hs, satShade) : vec3(.08+.9*hs);
@@ -545,7 +566,9 @@ vec3 finalCol(vec3 sat, float hsRaw, float slope, float ub, float uid, float z, 
     if(L.x>=0.) c = hasSat ? mix(base,L,modeOp) : L;
     else if(!hasSat && mode==6) c=vec3(.10+.65*hs); }
   if(uOn==1 && unit>0) c=mix(c, unitCol[unit]*(.55+.5*hs), uOp);
+  float uid=ug.x; int myu=int(ug.y+.5);
   if(gOn==1 && uid>.5) c=mix(c, idCol(uid)*(.55+.5*hs), gOp);
+  if(mOn==1 && myu>0) c=mix(c, myCol[myu]*(.55+.5*hs), mOp);
   if(ovOn==1){ vec3 t=texture(avBD,guv).rgb;
     if(dot(t,vec3(1.))>.004){
       if(ovBand==3) c=mix(c, t*(.55+.6*hs), ovOp);
@@ -581,18 +604,21 @@ void main(){
   gl_PointSize=clamp(1.35*psize*grid.z*sf*pxScale/max(-mv.z,1.), 1., 64.);
   vec2 guv=vec2((x-ovr.x)/ovr.z, (ovr.y-y)/ovr.w);
   vec3 sk=texelFetch(satK,ij,0).rgb, st=texelFetch(satC,ij,0).rgb;
-  vCol=finalCol(satSrc==1 && dot(sk,vec3(1.))>.09 ? sk : st, a.r, slope, a.b*255., texelFetch(usg,ij,0).r*255., zr+900., guv, texelFetch(satL,ij,0).rgb, texelFetch(av26,ij,0), texelFetch(av26q,ij,0).rgb, texelFetch(av26t,ij,0).rgb);
+  vCol=finalCol(satSrc==1 && dot(sk,vec3(1.))>.09 ? sk : st, a.r, slope, a.b*255., texelFetch(usg,ij,0).rg*255., zr+900., guv, texelFetch(satL,ij,0).rgb, texelFetch(av26,ij,0), texelFetch(av26q,ij,0).rgb, texelFetch(av26t,ij,0).rgb);
 }`;
 const FS = `precision highp float; uniform float tAlpha; in vec3 vCol; out vec4 o; void main(){ o=vec4(vCol,tAlpha); }`;
 const unitCol = [[0.549, 0.549, 0.549], [0.91, 0.851, 0.659], [0.788, 0.878, 0.706], [0.663, 0.784, 0.91], [0.851, 0.651, 0.435], [0.769, 0.541, 0.29], [0.89, 0.545, 0.545], [0.702, 0.616, 0.859], [0.584, 0.459, 0.804], [0.494, 0.341, 0.761], [0.404, 0.227, 0.718], [0.553, 0.431, 0.388], [0.565, 0.643, 0.682], [0.471, 0.565, 0.612], [0.737, 0.667, 0.643], [0.957, 0.761, 0.761], [0.949, 0.949, 0.949]].map(c => new THREE.Color(...c));
 const UNIT_NAMES = ["unmapped", "Tbs Barstow mudstone", "Tbl Barstow limestone", "Tbls Barstow limestone+sandstone", "Tbc Owl Conglomerate", "Tbfg Barstow fanglomerate", "Tbr Barstow rhyolite", "Tp Pickhandle", "Tpt Pickhandle tuff", "Tpc Pickhandle conglomerate", "Tpdt Pickhandle", "Tab/Tay/Tai andesite", "Tj Jackhammer", "Tb basalt", "Trb", "qm quartz monzonite", "Qbb"];
 const DIB_COL = {'Tbs':'#e8d9a8','Tbl':'#c9e0b4','Tbls':'#a9c8e8','Tbc':'#d9a66f','Tbfg':'#c48a4a','Tbr':'#e38b8b','Tp':'#b39ddb','Tpt':'#9575cd','Tpc':'#7e57c2','Tpdt':'#673ab7','Tab':'#8d6e63','Tay':'#8d6e63','Tai':'#8d6e63','Tj':'#90a4ae','Tb':'#78909c','Trb':'#bcaaa4','qm':'#f4c2c2','Qbb':'#f2f2f2'};
+// my map (Anderson 2025 Ge121 polygons), kept for comparison: unit index lives in the green channel of <grid>_usgs.png
+const MY_NAMES = ['unmapped', 'Qa alluvium', 'Tbu upper Barstow', 'Tbm middle Barstow', 'Tbc', 'Tp Pickhandle', 'Gr granitic'];
+const MY_COL = [[.55,.55,.55],[.93,.88,.66],[.55,.76,.45],[.45,.62,.85],[.85,.55,.38],[.72,.46,.74],[.92,.52,.56]].map(c => new THREE.Color(...c));
 const clouds = new Map();
 let mode = -1, psize = 1.2, bandS = 5;
 const IMG = { bright: 0, contr: 1, satur: 1, hsK: 1 };
 const AVS = { lo: 0.01, hi: 0.045, fade: 1, mask: 3, ep: 0 };
 const EPS = ['26', '25', 'chg']; // file suffixes for Nov 2026, Aug 2025, change
-const LAY = { satSrc: 0, satOn: 1, modeOp: .6, uOn: 0, uOp: .5, gOn: 0, gOp: .5, satShade: .2 };
+const LAY = { satSrc: 0, satOn: 1, modeOp: .6, uOn: 0, uOp: .5, gOn: 0, gOp: .5, mOn: 0, mOp: .5, satShade: .2 };
 let TOFF = 0, STYLE = 'surface';
 const GT = {}; // per-grid textures: aux, auxL, satC, satL, usg
 const SZ = { line: 1.3, icon: 1, text: 11 };
@@ -612,7 +638,7 @@ async function zpng(url, g) { // heights packed as RGB PNG: v = R*256 + G
 }
 function commonU() {
   return { mode: { value: mode }, ovOn: { value: BD.on }, ovBand: { value: BD.band }, ovOp: { value: BD.op }, ovThr: { value: BD.thr },
-    satOn: { value: LAY.satOn }, satSrc: { value: LAY.satSrc }, uOn: { value: LAY.uOn }, gOn: { value: LAY.gOn }, avLo: { value: AVS.lo }, avHi: { value: AVS.hi }, avFade: { value: AVS.fade }, avMask: { value: AVS.mask }, avEp: { value: AVS.ep }, modeOp: { value: LAY.modeOp }, uOp: { value: LAY.uOp }, gOp: { value: LAY.gOp }, satShade: { value: LAY.satShade },
+    satOn: { value: LAY.satOn }, satSrc: { value: LAY.satSrc }, uOn: { value: LAY.uOn }, gOn: { value: LAY.gOn }, mOn: { value: LAY.mOn }, mOp: { value: LAY.mOp }, myCol: { value: MY_COL }, avLo: { value: AVS.lo }, avHi: { value: AVS.hi }, avFade: { value: AVS.fade }, avMask: { value: AVS.mask }, avEp: { value: AVS.ep }, modeOp: { value: LAY.modeOp }, uOp: { value: LAY.uOp }, gOp: { value: LAY.gOp }, satShade: { value: LAY.satShade },
     bandS: { value: bandS }, bright: { value: IMG.bright }, contr: { value: IMG.contr }, satur: { value: IMG.satur }, hsK: { value: IMG.hsK },
     ovr: { value: new THREE.Vector4(...ovRect) }, avBD: { value: AV.bd || blank }, avTC: { value: AV.tc || blank }, unitCol: { value: unitCol }, tOff: { value: TOFF }, ve: { value: VE }, tAlpha: { value: 1 } };
 }
@@ -653,7 +679,7 @@ async function loadCloud(g) {
     }
   });
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false;
-  scene.add(pts); clouds.set(g.name, pts); busy(''); if (LAY.satOn) satCal(g.name); if (LAY.satSrc === 1) loadCalK(g.name); if (mode === 9) satLive(g.name); if (LAY.gOn) loadUsgs(g.name); if (mode >= 10) loadAv26(g.name); return pts;
+  scene.add(pts); clouds.set(g.name, pts); busy(''); if (LAY.satOn) satCal(g.name); if (LAY.satSrc === 1) loadCalK(g.name); if (mode === 9) satLive(g.name); if (LAY.gOn || LAY.mOn) loadUsgs(g.name); if (mode >= 10) loadAv26(g.name); return pts;
 }
 // ---------- satellite drape ----------
 const SAT = { live: {}, cal: {}, liveProv: '' };
@@ -707,7 +733,7 @@ out vec4 o; void main(){ float n=-vXY.y;
  vec2 guv=vec2((vXY.x-ovr.x)/ovr.z, (ovr.y-n)/ovr.w);
  vec4 aL=texture(auxL,gu);
  vec3 sk=texture(satK,gu).rgb;
- o=vec4(finalCol(satSrc==1 && dot(sk,vec3(1.))>.09 ? sk : texture(map,vUv).rgb, aL.r, aL.g*90., texture(aux,gu).b*255., texture(usg,gu).r*255., vZ+900., guv, texture(satL,gu).rgb, vec4(texture(av26L,gu).rgb, texture(av26,gu).a), texture(av26q,gu).rgb, texture(av26t,gu).rgb),tAlpha); }`;
+ o=vec4(finalCol(satSrc==1 && dot(sk,vec3(1.))>.09 ? sk : texture(map,vUv).rgb, aL.r, aL.g*90., texture(aux,gu).b*255., texture(usg,gu).rg*255., vZ+900., guv, texture(satL,gu).rgb, vec4(texture(av26L,gu).rgb, texture(av26,gu).a), texture(av26q,gu).rgb, texture(av26t,gu).rgb),tAlpha); }`;
 async function buildMesh(name) {
   if (MESH[name]) return MESH[name]; MESH[name] = 1;
   HI ||= await (await fetch('data/hi.json')).json();
@@ -835,7 +861,8 @@ function setLineWidths() { lineObjs.forEach(o => o.L.material.linewidth = o.w * 
 
 // traces
 const trCol = { 'skyline tuff': 0xffb347, 'skyline tuff inferred': 0xb07a2a, fault: 0xff5a5a, 'fault concealed': 0xa83c3c, syncline: 0xc88cff, '2026 fault': 0xffd2d2, '2026 skyline tuff': 0xffe6b3, '2026 syncline': 0xe6ccff, '2026 Rhyolite Ignimbrite': 0xff8fd0 };
-D.traces.forEach(t => polyline(t.pts, trCol[t.kind] ?? 0xffffff, groups.tr, { lift: 2, w: 2.2, lf: true }));
+mkGroup('trM');
+D.traces.forEach(t => polyline(t.pts, trCol[t.kind] ?? 0xffffff, t.kind.startsWith('2026') ? groups.trM : groups.tr, { lift: 2, w: 2.2, lf: true }));  // Dibblee traces vs my Oct 2026 traces
 D.tracks.forEach(t => polyline(t.pts, 0xd8dde6, groups.gaia, { lift: 1.5, opacity: .7, w: 1.3, lf: true }));
 // AOIs
 D.aois.forEach(a => {
@@ -884,7 +911,7 @@ addLabel('Car park (Day 1)', 'ms', D.car[0], D.car[1], D.car[2], 4, 'tr');
 X.bedding.forEach(b => addLabel(`${b.dip}°`, 'bed' + (b.yr === 2026 ? ' b26' : b.yr === 1960 ? ' b60' : ''), b.e, b.n, b.z, 4, 'bedLab'));
 X.targets.forEach(t => addLabel(t.id, 'tg', t.e, t.n, t.z, 7, 'tgt'));
 X.sections.forEach(sc => { addLabel(sc.name, 'sec', sc.a[0], sc.a[1], null, 8, 'sec'); addLabel(sc.name + '′', 'sec', sc.b[0], sc.b[1], null, 8, 'sec'); });
-const vis = { x3: true, mh: true, la: true, aoi: true, mis: true, rtk: true, tr: true, gaia: false, mhLab: false, laLab: false, bed: true, bedLab: false, pme: false, pus: false, sec: true, tgt: true, unp: false };
+const vis = { trM: false, dibL: false, x3: true, mh: true, la: true, aoi: true, mis: true, rtk: true, tr: true, gaia: false, mhLab: false, laLab: false, bed: true, bedLab: false, pme: false, pus: false, sec: true, tgt: true, unp: false };
 const tmpV = new THREE.Vector3();
 const LF_LAB = new Set(['aoi', 'bedLab', 'sec', 'ua']);
 function updLabels() {
@@ -919,7 +946,7 @@ function buildBedding(L) {
 }
 X.bedding.forEach(b => pickables.push({ kind: 'bed', d: b, g: 'bed', lift: 2.5, lf: true }));
 // unit outlines
-X.poly_me.forEach(p => polyline(p.pts, unitCol[UNIT_NAMES.findIndex(n => n.startsWith(p.unit))] ?? 0xffffff, groups.pme, { lift: 2, w: 1.6, lf: true }));
+X.poly_me.forEach(p => polyline(p.pts, MY_COL[MY_NAMES.findIndex(n => n.startsWith(p.unit))] ?? 0xffffff, groups.pme, { lift: 2, w: 1.6, lf: true }));  // coloured with my own unit table, not Dibblee's
 X.poly_usgs.forEach(p => polyline(p.pts, new THREE.Color(DIB_COL[p.unit] ?? '#f2f2f2'), groups.pus, { lift: 2.2, w: 1.6, opacity: .95, lf: true }));
 // sections
 X.sections.forEach(sc => polyline(sc.pts, 0xffffff, groups.sec, { lift: 3, w: 3, lf: true }));
@@ -932,7 +959,12 @@ markerSets.push(markers(X.targets, 'diamond', 15, groups.tgt, t => new THREE.Col
 X.targets.forEach(t => pickables.push({ kind: 'target', d: t, g: 'tgt', lift: 4 }));
 // unpaired Li-Am (calibration pairs still needed)
 markerSets.push(markers(X.unpaired, 'ring', 21, groups.unp, () => new THREE.Color(1, .54, .12), 3));
-['pme', 'pus', 'unp'].forEach(k => groups[k].visible = false);
+['pme', 'pus', 'unp', 'trM'].forEach(k => groups[k].visible = false);
+// Dibblee unit labels (representative point of each polygon > 2.5 ha) and the two legends
+const DIBLAB = await (await fetch('data/dibblee_labels.json')).json();
+DIBLAB.labels.forEach(l => addLabel(l.u, 'dib', l.e, l.n, l.z, 3, 'dibL'));
+$('dibLeg').innerHTML = UNIT_NAMES.map((n, k) => k ? `<span><span class="sw" style="background:#${unitCol[k].getHexString()}"></span>${n}</span>` : '').join('');
+$('myLeg').innerHTML = MY_NAMES.map((n, k) => k ? `<span><span class="sw" style="background:#${MY_COL[k].getHexString()}"></span>${n}</span>` : '').join('');
 $('cpTgt').onclick = () => copy(X.csv_targets);
 
 // ---------- UI ----------
@@ -963,6 +995,8 @@ $('to').oninput = e => { TOFF = +e.target.value; $('tov').textContent = TOFF; se
 $('oUfill').onchange = e => { LAY.uOn = e.target.checked ? 1 : 0; setU('uOn', LAY.uOn); };
 $('uop').oninput = e => { LAY.uOp = +e.target.value; $('uopv').textContent = LAY.uOp.toFixed(2); setU('uOp', LAY.uOp); };
 $('oGfill').onchange = e => { LAY.gOn = e.target.checked ? 1 : 0; setU('gOn', LAY.gOn); if (LAY.gOn) for (const k of clouds.keys()) loadUsgs(k); };
+$('oMfill').onchange = e => { LAY.mOn = e.target.checked ? 1 : 0; setU('mOn', LAY.mOn); if (LAY.mOn) for (const k of clouds.keys()) loadUsgs(k); };
+$('mfop').oninput = e => { LAY.mOp = +e.target.value; $('mfopv').textContent = LAY.mOp.toFixed(2); setU('mOp', LAY.mOp); };
 $('gop').oninput = e => { LAY.gOp = +e.target.value; $('gopv').textContent = LAY.gOp.toFixed(2); setU('gOp', LAY.gOp); };
 $('bs').oninput = e => { bandS = +e.target.value; $('bsv').textContent = bandS; setU('bandS', bandS); };
 $('ps').oninput = e => { psize = +e.target.value; $('psv').textContent = psize; setU('psize', psize); };
@@ -972,8 +1006,17 @@ $('ve').oninput = e => {
   controls.target.y = controls.target.y / old * VE; camera.position.y = camera.position.y / old * VE;
 };
 const tog = (id, k, extra) => $(id).onchange = e => { vis[k] = e.target.checked; if (groups[k]) groups[k].visible = vis[k]; extra && extra(); };
+function gmCompare(k) {  // quick switch: Dibblee only, my map only, or both (Dibblee fill + my outlines and traces on top)
+  document.querySelectorAll('#gmCmp button').forEach(b => b.classList.toggle('on', b.dataset.g === k));
+  const set = (id, v) => { const el = $(id); if (el.checked !== v) { el.checked = v; el.onchange({ target: el }); } };
+  const st = { d: { oUfill: true, oPus: true, oTr: true, oDibL: true, oMfill: false, oPme: false, oTrM: false },
+               m: { oUfill: false, oPus: false, oTr: false, oDibL: false, oGfill: false, oMfill: true, oPme: true, oTrM: true },
+               b: { oUfill: true, oPus: true, oTr: true, oDibL: false, oMfill: false, oPme: true, oTrM: true } }[k];
+  Object.entries(st).forEach(([id, v]) => set(id, v));
+}
+document.querySelectorAll('#gmCmp button').forEach(b => b.onclick = () => gmCompare(b.dataset.g));
 tog('oBed', 'bed'); tog('oBedLab', 'bedLab'); tog('oPme', 'pme'); tog('oPus', 'pus'); tog('oSec', 'sec'); tog('oTgt', 'tgt'); tog('oUnp', 'unp');
-tog('oMH', 'mh'); tog('oLA', 'la'); tog('oAOI', 'aoi'); tog('oMis', 'mis'); tog('oRTK', 'rtk'); tog('oTr', 'tr'); tog('oGaia', 'gaia'); tog('oLab', 'mhLab');
+tog('oMH', 'mh'); tog('oLA', 'la'); tog('oAOI', 'aoi'); tog('oMis', 'mis'); tog('oRTK', 'rtk'); tog('oTr', 'tr'); tog('oTrM', 'trM'); tog('oDibL', 'dibL'); tog('oGaia', 'gaia'); tog('oLab', 'mhLab');
 groups.gaia.visible = false;
 $('losFrom').onchange = e => setLOS(e.target.value);
 
@@ -1312,10 +1355,55 @@ function addUA(o, open = true) {
 function delUA(a) { removeLine(a.line); removeLine(a.path); removeMarkers(a.vtx); removeMarkers(a.wp1); removeLabel(a.lab); UA.list.splice(UA.list.indexOf(a), 1); uaList(); saveUA(); card.classList.add('hide'); }
 function saveUA() { try { localStorage.setItem('mudhills_user_aois_v1', JSON.stringify(UA.list.map(a => ({ name: a.name, pts: a.pts, par: a.par })))); } catch (e) {} }
 function uaList() {
-  $('uaList').innerHTML = UA.list.length ? UA.list.map((a, i) => `<div style="display:flex;align-items:center;gap:6px;margin:3px 0"><span class="sw" style="background:#${new THREE.Color(a.col).getHexString()}"></span><a href="#" data-ua="${i}" style="color:var(--fg);flex:1">${a.name}</a><span class="small">${(polyArea(a.pts) / 1e4).toFixed(1)} ha</span></div>`).join('')
+  $('uaList').innerHTML = UA.list.length ? UA.list.map((a, i) => `<div class="aoirow" data-row="u${i}"><span class="sw" style="background:#${new THREE.Color(a.col).getHexString()}"></span><a href="#" data-ua="${i}" title="Fly to ${a.name}">${a.name}</a><span class="small">${(polyArea(a.pts) / 1e4).toFixed(1)} ha</span><button class="ib" data-go="u${i}" title="Fly here">◎</button><button class="ib del" data-del="${i}" title="Delete this AOI">🗑</button><span class="cf">Delete?<button class="ib" data-yes="${i}">Yes</button><button class="ib" data-no="${i}">No</button></span></div>`).join('')
     : '<div class="small">None yet.</div>';
-  $('uaList').querySelectorAll('[data-ua]').forEach(el => el.onclick = ev => { ev.preventDefault(); const a = UA.list[+el.dataset.ua]; const c = a.pts.reduce((s, q) => [s[0] + q[0] / a.pts.length, s[1] + q[1] / a.pts.length], [0, 0]); const r = Math.sqrt(polyArea(a.pts)); orbitAround(c[0], c[1], heightAt(c[0], c[1]) || 950); uaCard(a); });
+  $('uaList').querySelectorAll('[data-ua]').forEach(el => el.onclick = ev => { ev.preventDefault(); aoiGo('u' + el.dataset.ua); });
+  $('uaList').querySelectorAll('[data-go]').forEach(el => el.onclick = () => aoiGo(el.dataset.go));
+  $('uaList').querySelectorAll('[data-del]').forEach(el => el.onclick = () => el.closest('.aoirow').classList.add('ask'));
+  $('uaList').querySelectorAll('[data-no]').forEach(el => el.onclick = () => el.closest('.aoirow').classList.remove('ask'));
+  $('uaList').querySelectorAll('[data-yes]').forEach(el => el.onclick = () => { const a = UA.list[+el.dataset.yes]; if (!a) return; if (AOINAV.cur && AOINAV.cur[0] === 'u') AOINAV.cur = null; delUA(a); });
+  aoiNavRefresh();
 }
+// ---- AOI navigator: survey AOIs (1 m lidar) and drawn AOIs in one list ----
+const AOINAV = { cur: null };
+function aoiItems() { return [...D.aois.map(a => ({ key: 'f' + a.name, label: `${a.name} · survey (${a.area_ha} ha)`, fixed: a })), ...UA.list.map((a, i) => ({ key: 'u' + i, label: `${a.name} · drawn (${(polyArea(a.pts) / 1e4).toFixed(1)} ha)`, user: a }))]; }
+function aoiNavRefresh() {
+  const it = aoiItems(), sel = $('aoiJump'); if (!sel) return;
+  if (AOINAV.cur && !it.some(x => x.key === AOINAV.cur)) AOINAV.cur = null;
+  sel.innerHTML = `<option value="">— Overview (all) —</option>` + it.map(x => `<option value="${x.key}">${x.label}</option>`).join('');
+  sel.value = AOINAV.cur || '';
+  const k = it.findIndex(x => x.key === AOINAV.cur);
+  $('aoiPos').textContent = k >= 0 ? `${k + 1} of ${it.length} · ◀ ▶ or [ ] to step through` : `${it.length} AOIs · step through with ◀ ▶ or the [ and ] keys; the map flies to each one.`;
+  document.querySelectorAll('.aoirow').forEach(r => r.classList.toggle('cur', r.dataset.row === AOINAV.cur));
+}
+function aoiFixedList() {
+  $('aoiFixedList').innerHTML = D.aois.map(a => `<div class="aoirow" data-row="f${a.name}"><span class="sw" style="background:#ffd24a"></span><a href="#" data-fx="${a.name}" title="Fly to ${a.name} and load its 1 m points">${a.name}</a><span class="small">${a.area_ha} ha · ${a.n_mh} MH26 / ${a.n_la} Li-Am</span><button class="ib" data-go="f${a.name}" title="Fly here">◎</button></div>`).join('');
+  $('aoiFixedList').querySelectorAll('[data-fx]').forEach(el => el.onclick = ev => { ev.preventDefault(); aoiGo('f' + el.dataset.fx); });
+  $('aoiFixedList').querySelectorAll('[data-go]').forEach(el => el.onclick = () => aoiGo(el.dataset.go));
+}
+async function aoiGo(key) {
+  if (UA.draw) drawEnd(false);
+  AOINAV.cur = key || null;
+  aoiNavRefresh();  // highlight right away; the 1 m points may take a few seconds to load
+  if (!key) { $('aoiSel').value = ''; await $('aoiSel').onchange({ target: $('aoiSel') }); aoiNavRefresh(); return; }
+  if (key[0] === 'f') { const nm = key.slice(1); $('aoiSel').value = nm; await $('aoiSel').onchange({ target: $('aoiSel') }); }
+  else {
+    const a = UA.list[+key.slice(1)]; if (!a) return;
+    const xs = a.pts.map(q => q[0]), ys = a.pts.map(q => q[1]);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    flyTo(cx, cy, Math.max(250, 1.4 * Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))), 0.85); uaCard(a);
+  }
+  aoiNavRefresh();
+}
+function aoiStep(d) {
+  const it = aoiItems(); if (!it.length) return;
+  const k = it.findIndex(x => x.key === AOINAV.cur);
+  const j = k < 0 ? (d > 0 ? 0 : it.length - 1) : (k + d + it.length) % it.length;  // wraps around
+  aoiGo(it[j].key);
+}
+$('aoiSel').addEventListener('change', e => { AOINAV.cur = e.target.value ? 'f' + e.target.value : null; aoiNavRefresh(); });
+$('aoiPrev').onclick = () => aoiStep(-1); $('aoiNext').onclick = () => aoiStep(1);
+$('aoiJump').onchange = e => aoiGo(e.target.value);
 async function uaCard(a) {
   showCard(`<h3>${a.name}</h3><div class="small">Computing…</div>`);
   const s = await uaStats(a), p = a.par, pl = a.plan;
@@ -1773,7 +1861,7 @@ addEventListener('keydown', ev => {
   if (UA.draw) { if (ev.key === 'Enter') { drawEnd(true); return; } if (ev.key === 'Escape') { drawEnd(false); return; } if (ev.key === 'Backspace') { ev.preventDefault(); UA.draw.pts.pop(); updDraw(); return; } }
   const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
   if (KEYS[k]) { ev.preventDefault(); if (holdA !== KEYS[k]) startHold(KEYS[k]); }
-  else if (k === 't') view('top'); else if (k === 'y') avFlipYear(); else if (k === 'n') $('compass').click(); else if (k === 'r') view('reset'); else if (k === 'p') $('spinBtn').click();
+  else if (k === 't') view('top'); else if (k === 'y') avFlipYear(); else if (k === '[') aoiStep(-1); else if (k === ']') aoiStep(1); else if (k === 'n') $('compass').click(); else if (k === 'r') view('reset'); else if (k === 'p') $('spinBtn').click();
   else if (k === ' ') { ev.preventDefault(); if (!SPACE) { SPACE = true; controls.mouseButtons.LEFT = THREE.MOUSE.PAN; renderer.domElement.style.cursor = 'grab'; tip.style.display = 'none'; } }
 });
 addEventListener('keyup', ev => { const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key; if (KEYS[k] === holdA) endHold();
@@ -1847,12 +1935,12 @@ lineObjs.forEach(o => { if (o.tag === 'drop') { for (let k = 1; k < o.pts.length
 D.aois.forEach(a => a.lab.z = heightAt(a.cx, a.cy));
 // collaborator defaults: AVIRIS 2026 Mg-OH over the satellite; planning layers start hidden
 // AVIRIS-reading preset: samples, bedding strike/dip symbols, AOI 1–4 outlines; everything else off
-['oMis', 'oRTK', 'oTgt', 'oX3', 'oSec', 'oTr', 'oGaia', 'b3Pl', 'b3Ln', 'b3Tr', 'oPme', 'oPus', 'oUfill', 'oGfill', 'oBD', 'oLab', 'oUnp'].forEach(id => { const el = $(id); if (el && el.checked) { el.checked = false; el.onchange({ target: el }); } });
+['oMis', 'oRTK', 'oTgt', 'oX3', 'oSec', 'oTr', 'oGaia', 'b3Pl', 'b3Ln', 'b3Tr', 'oPme', 'oPus', 'oUfill', 'oGfill', 'oMfill', 'oTrM', 'oBD', 'oLab', 'oUnp'].forEach(id => { const el = $(id); if (el && el.checked) { el.checked = false; el.onchange({ target: el }); } });
 { const el = $('lfTop'); if (el && !el.checked) { el.checked = true; el.onchange({ target: el }); } } // keep strike/dip symbols visible over the terrain
 LAY.modeOp = .8; setU('modeOp', .8); $('mop').value = .8; $('mopv').textContent = '0.80';
 setMode(10); needSat(); updSurface(); resetView(); drawScatter();
 try { (JSON.parse(localStorage.getItem('mudhills_user_aois_v1') || '[]')).forEach(o => addUA(o, false)); } catch (e) {}
-uaList();
+aoiFixedList(); uaList();
 window.__ua = { start: drawStart, add: drawAdd, end: drawEnd, list: UA.list, addUA, csv: litchiCSV };
 $('load').remove();
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); setU('pxScale', pxScale()); lineRes.set(innerWidth, innerHeight); });
