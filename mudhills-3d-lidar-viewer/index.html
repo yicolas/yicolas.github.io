@@ -67,7 +67,7 @@ table.t td:first-child{color:var(--mut);white-space:nowrap;padding-right:6px}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .lb{position:absolute;transform:translate(-50%,-130%);font-size:var(--lbfs,11px);padding:1px 4px;border-radius:3px;background:rgba(10,12,15,.72);white-space:nowrap;color:#fff}
 .lb.aoi{font-weight:600;color:#ffe066;font-size:calc(var(--lbfs,11px) + 1px)}
-.lb.bed{color:#bfefff;background:rgba(10,12,15,.55)}.lb.b26{color:#ffd2a6}.lb.tg{color:#ff9cf6;font-weight:600}.lb.sec{color:#fff;font-weight:700;font-size:calc(var(--lbfs,11px) + 3px)}
+.lb.bed{color:#bfefff;background:rgba(10,12,15,.55)}.lb.b26{color:#ffd2a6}.lb.b60{color:#f0a6ff}.lb.tg{color:#ff9cf6;font-weight:600}.lb.sec{color:#fff;font-weight:700;font-size:calc(var(--lbfs,11px) + 3px)}
 details.f{margin:4px 0}details.f summary{cursor:pointer;color:var(--fg);font-weight:600;font-size:12.5px}details.f ul{margin:4px 0 6px;padding-left:17px;font-size:12px;color:#cfd4dc}details.f li{margin:2px 0}
 .lb.ms{color:#9fe3ff}
 .lb.rt{color:#ffd24a}
@@ -120,7 +120,7 @@ details.f{margin:4px 0}details.f summary{cursor:pointer;color:var(--fg);font-wei
 </ul>
 <h3>Raster layers</h3>
 <ul>
-<li><b>Map units</b>: Anderson 2025 Ge121 polygons (Qa, Tbu, Tbm, Tbc, Tp, Gr), rasterised at 1 m. <b>USGS outlines</b>: Geologic_Units.shp from the project GIS (outlines only; that file has no unit attributes). The USGS I-592 Daggett quadrangle (Dibblee 1970) ends at 35.0° N, south of the Mud Hills, so it is not shown.</li>
+<li><b>Map units</b>: Dibblee's Opal Mountain and Lane Mountain quadrangles (Dibblee 1960; Dibblee &amp; Minch 2008, DF-403), digitised by C. Bucholz (Geologic_Units.shp), rasterised at 1 m: Tbs mudstone, Tbl limestone, Tbls, Tbc Owl Conglomerate, Tbfg, Tbr, Tp Pickhandle and the volcanics. Quaternary is not digitised and shows as unmapped. <b>Unit outlines</b>: the same polygons as lines, coloured by unit; the Anderson 2025 outlines (Qa, Tbu, Tbm, Tbc, Tp, Gr) are kept as a second layer. The USGS I-592 Daggett quadrangle (Dibblee 1970) ends at 35.0° N, south of the Mud Hills, so it is not shown.</li>
 <li><b>AVIRIS-5</b>: 29 Aug 2025 L2A reflectance, line AV520250829t182412 (10.8 m pixels). Continuum-removed band depths: Mg-OH d231 (2.305–2.317 µm), carbonate d234 (2.338–2.352 µm), Al-OH d220. Shoulders 2.255–2.275 and 2.375–2.395 µm (Al-OH: 2.12–2.14 and 2.245–2.26 µm). Each is stretched 2–98 % and resampled (nearest) onto the lidar grid. EPSG:32611 vs 26911 differ by ~1 m, which is negligible at this pixel size.</li>
 <li><b>Clear Mg-smectite</b>: d231 in the top 10 % of the scene, d231 − d234 in the top 25 %, and NDVI below 0.25. These thresholds are relative to this scene.</li>
 <li><b>Layering</b>: the satellite is the basemap. One draped layer (relief, slope, map units, AVIRIS, …) sits over it at an adjustable opacity, then optional unit fills (yours and USGS), then the band-depth overlay. Turn the basemap off to see a layer at full strength over the hillshade. USGS fills come from Geologic_Units.shp rasterised per polygon; that file has no unit names, so each polygon gets its own colour. “Move landscape” shifts only the terrain surface, not the overlays.</li>
@@ -134,7 +134,7 @@ details.f{margin:4px 0}details.f summary{cursor:pointer;color:var(--fg);font-wei
 <li><b>MH26</b> (64; N. Anderson &amp; Mehul, 23–25 Oct 2026): Li from portable LIBS field means. These are uncalibrated, and Mud 4, 55 and 58–64 were scanned after the trip, off the outcrop. Positions are from FieldMove/Gaia, about ±7 m. Heights relative to the Skyline tuff come from projecting each sample along bedding onto the Carnivore and Owl Canyon columns.</li>
 <li><b>Lithium Americas</b> (96 inside the area; 2022–23): ICP Li and Mg. Private data: ask before sharing.</li>
 <li>Per-sample AVIRIS values are 3 × 3-pixel means (~32 m), and their percentiles are ranked among all samples.</li>
-<li><b>Bedding</b>: FieldMove 2025 (best planes) and Oct 2026 readings; glyph = strike line plus dip tick. <b>Cross sections</b> A–A′ and B–B′: azimuth 030°, from poster 1 and cross_sections/. <b>Mapped traces</b> (faults, syncline, Skyline tuff, rhyolite) are from the Ge121 vectors.shp. All of these sit on the lidar surface, and the line-features slider lifts them for visibility.</li>
+<li><b>Bedding</b>: all 135 FieldMove readings, 2025 and Oct 2026, plus 72 strike-and-dip symbols read off the DF-403 scan of Dibblee's 1960 map (violet; strikes ±15°, dips his printed values); glyph = strike line plus dip tick. <b>Cross sections</b> A–A′ and B–B′ (azimuth 030°) and C–C′ along the basin from Carnivore to Owl Canyon (azimuth 116°, 3× exaggeration in the panel, apparent dips). <b>Mapped traces</b>: Dibblee's faults (dashed on his map = concealed, drawn darker), Skyline tuff and syncline axis from C. Bucholz's shapefiles; the Oct 2026 traces from vectors.shp are kept in paler colours. <b>Flight plan</b>: v2 (Nov 2026), 57 missions over AOI 1–3 with the RTK GCP and checkpoint set. All of these sit on the lidar surface, and the line-features slider lifts them for visibility.</li>
 <li><b>3D bedding structure</b>: each FieldMove bedding reading becomes a plane through its lidar ground point, using dip and dip azimuth as recorded. Discs are drawn in that plane. The strike line is level; the dip line runs ± the set length along the down-dip vector, so it climbs into the air up-dip and dips below the surface down-dip. Predicted traces are where that plane, assumed flat and unbroken, meets the 1 m lidar surface within the set radius (marching squares on a 3–17 m grid). Folds, faults and dip changes away from the reading are not modelled, so treat the traces as a first guess to check against the mapped contacts.</li>
 <li><b>3D cross-section panels</b>: the true-scale A–A′ and B–B′ sections from poster 1, rebuilt with make_cross_sections.py, hung on vertical planes over their lines. The section's s-axis runs along azimuth 030° from A to A′ (or B to B′). At lift 0 the panel sits at its true elevations, inside the ground. Lifting lets you see it above the map. Vertical exaggeration applies to the panel as well.</li>
 </ul>
@@ -285,7 +285,7 @@ details.f{margin:4px 0}details.f summary{cursor:pointer;color:var(--fg);font-wei
 <option value="0">Relief (elevation × hillshade)</option>
 <option value="1">Hillshade</option>
 <option value="2">Slope — GCP / landing suitability</option>
-<option value="3">Map units (Anderson 2025)</option>
+<option value="3">Map units (Dibblee 1960, digitised by C. Bucholz)</option>
 <option value="7">Elevation bands</option>
 <option value="9">Live web satellite (USGS NAIP / Esri)</option>
 </optgroup>
@@ -362,13 +362,13 @@ details.f{margin:4px 0}details.f summary{cursor:pointer;color:var(--fg);font-wei
 </div><div class="rz" title="Drag to resize"></div></div>
 <div class="box hide" id="bx-geology"><div class="bh"><span class="bt">🪨 Geology & map</span><button class="bmin" title="Collapse / expand">▾</button><button class="bcl" title="Close (reopen from the dock)">✕</button></div><div class="bb">
 <h2>Mapped traces & field data</h2>
-<label class="ck"><input checked="" id="oTr" type="checkbox"/> Mapped traces <span class="leg" style="margin:0">(<span style="color:#ffb347">Skyline tuff</span> <span style="color:#ff5a5a">faults</span> <span style="color:#c88cff">syncline</span> <span style="color:#ff8fd0">rhyolite</span>)</span></label>
+<label class="ck"><input checked="" id="oTr" type="checkbox"/> Mapped traces <span class="leg" style="margin:0">(Dibblee: <span style="color:#ffb347">Skyline tuff</span> <span style="color:#ff5a5a">faults</span> <span style="color:#c88cff">syncline</span>, darker = concealed/inferred; Oct 2026 in pale: <span style="color:#ffd2d2">faults</span> <span style="color:#ffe6b3">Skyline</span> <span style="color:#ff8fd0">rhyolite</span>)</span></label>
 <label class="ck"><input id="oGaia" type="checkbox"/> Gaia GPS tracks (2025–26 traverses)</label>
 <label class="ck"><input checked="" id="oBed" type="checkbox"/> <span class="sw" style="background:#5ad1ff"></span>Bedding strike/dip <span class="small">(2025 <span style="color:#5ad1ff">■</span>, 2026 <span style="color:#ffa64d">■</span>)</span></label>
 <label class="ck" style="padding-left:24px"><input id="oBedLab" type="checkbox"/> Dip values as labels</label>
 <h2>Map units</h2>
 <label class="ck"><input id="oPme" type="checkbox"/> Unit outlines — my map (Anderson 2025)</label>
-<label class="ck"><input id="oPus" type="checkbox"/> Unit outlines — USGS (Geologic_Units.shp)</label>
+<label class="ck"><input id="oPus" type="checkbox"/> Unit outlines — Dibblee (Geologic_Units.shp, C. Bucholz), coloured by unit</label>
 <label class="ck"><input id="oUfill" type="checkbox"/> <b>Fill</b> — my map units (Anderson 2025)</label>
 <label class="rg" style="padding-left:24px">Opacity <b id="uopv">0.50</b><input id="uop" max="1" min="0.05" step="0.05" type="range" value="0.5"/></label>
 <label class="ck"><input id="oGfill" type="checkbox"/> <b>Fill</b> — USGS units <span class="small">(one colour per polygon; the file has no unit names)</span></label>
@@ -393,7 +393,7 @@ details.f{margin:4px 0}details.f summary{cursor:pointer;color:var(--fg);font-wei
 <label class="rg" style="padding-left:24px">Line half-length <b id="b3Lv">300</b> m<input id="b3L" max="2000" min="25" step="25" type="range" value="300"/></label>
 <label class="ck"><input id="b3Tr" type="checkbox"/> Predicted bed traces on the landscape <span class="small">(where each plane, held flat, cuts the lidar surface: rule of V's)</span></label>
 <label class="rg" style="padding-left:24px">Trace radius <b id="b3Rv">300</b> m<input id="b3R" max="1500" min="50" step="50" type="range" value="300"/></label>
-<label class="rg">Colour by<select id="b3C" style="margin-top:3px"><option value="dip">Dip (blue shallow → red ≥60°)</option><option value="year">Year (2025 cyan, 2026 orange)</option></select></label>
+<label class="rg">Colour by<select id="b3C" style="margin-top:3px"><option value="dip">Dip (blue shallow → red ≥60°)</option><option value="year">Year (2025 cyan, 2026 orange, Dibblee 1960 violet)</option></select></label>
 <div id="b3Leg"><div style="height:9px;border-radius:3px;background:linear-gradient(90deg,hsl(238,85%,55%),hsl(180,85%,55%),hsl(120,85%,55%),hsl(60,85%,55%),hsl(0,85%,55%))"></div><div class="leg" style="display:flex;justify-content:space-between"><span>0°</span><span>15°</span><span>30°</span><span>45°</span><span>60°+</span></div></div>
 <h2>Seeing below ground</h2>
 <label class="ck"><input id="b3X" type="checkbox"/> X-ray: draw the structure through the terrain</label>
@@ -482,7 +482,7 @@ uniform float avLo, avHi;
 uniform float bandS, bright, contr, satur, hsK, ovOp, ovThr, modeOp, uOp, gOp, satShade;
 uniform vec4 ovr;
 uniform sampler2D avBD, avTC;
-uniform vec3 unitCol[7];
+uniform vec3 unitCol[17];
 vec3 magma(float t){ t=clamp(t,0.,1.);
   vec3 a=vec3(.0,.0,.02),b=vec3(.32,.07,.49),c=vec3(.72,.22,.47),d=vec3(.99,.54,.38),e=vec3(.99,.99,.75);
   return t<.25?mix(a,b,t/.25):t<.5?mix(b,c,(t-.25)/.25):t<.75?mix(c,d,(t-.5)/.25):mix(d,e,(t-.75)/.25); }
@@ -584,8 +584,9 @@ void main(){
   vCol=finalCol(satSrc==1 && dot(sk,vec3(1.))>.09 ? sk : st, a.r, slope, a.b*255., texelFetch(usg,ij,0).r*255., zr+900., guv, texelFetch(satL,ij,0).rgb, texelFetch(av26,ij,0), texelFetch(av26q,ij,0).rgb, texelFetch(av26t,ij,0).rgb);
 }`;
 const FS = `precision highp float; uniform float tAlpha; in vec3 vCol; out vec4 o; void main(){ o=vec4(vCol,tAlpha); }`;
-const unitCol = [[.55,.55,.55],[.93,.88,.66],[.55,.76,.45],[.45,.62,.85],[.85,.55,.38],[.72,.46,.74],[.92,.52,.56]].map(c => new THREE.Color(...c));
-const UNIT_NAMES = ['unmapped', 'Qa alluvium', 'Tbu upper Barstow', 'Tbm middle Barstow', 'Tbc', 'Tp Pickhandle', 'Gr granitic'];
+const unitCol = [[0.549, 0.549, 0.549], [0.91, 0.851, 0.659], [0.788, 0.878, 0.706], [0.663, 0.784, 0.91], [0.851, 0.651, 0.435], [0.769, 0.541, 0.29], [0.89, 0.545, 0.545], [0.702, 0.616, 0.859], [0.584, 0.459, 0.804], [0.494, 0.341, 0.761], [0.404, 0.227, 0.718], [0.553, 0.431, 0.388], [0.565, 0.643, 0.682], [0.471, 0.565, 0.612], [0.737, 0.667, 0.643], [0.957, 0.761, 0.761], [0.949, 0.949, 0.949]].map(c => new THREE.Color(...c));
+const UNIT_NAMES = ["unmapped", "Tbs Barstow mudstone", "Tbl Barstow limestone", "Tbls Barstow limestone+sandstone", "Tbc Owl Conglomerate", "Tbfg Barstow fanglomerate", "Tbr Barstow rhyolite", "Tp Pickhandle", "Tpt Pickhandle tuff", "Tpc Pickhandle conglomerate", "Tpdt Pickhandle", "Tab/Tay/Tai andesite", "Tj Jackhammer", "Tb basalt", "Trb", "qm quartz monzonite", "Qbb"];
+const DIB_COL = {'Tbs':'#e8d9a8','Tbl':'#c9e0b4','Tbls':'#a9c8e8','Tbc':'#d9a66f','Tbfg':'#c48a4a','Tbr':'#e38b8b','Tp':'#b39ddb','Tpt':'#9575cd','Tpc':'#7e57c2','Tpdt':'#673ab7','Tab':'#8d6e63','Tay':'#8d6e63','Tai':'#8d6e63','Tj':'#90a4ae','Tb':'#78909c','Trb':'#bcaaa4','qm':'#f4c2c2','Qbb':'#f2f2f2'};
 const clouds = new Map();
 let mode = -1, psize = 1.2, bandS = 5;
 const IMG = { bright: 0, contr: 1, satur: 1, hsK: 1 };
@@ -833,7 +834,7 @@ function setLineColors(o, cols) { const idx = o._idx || (o._idx = segIdx(o)); co
 function setLineWidths() { lineObjs.forEach(o => o.L.material.linewidth = o.w * SZ.line); }
 
 // traces
-const trCol = { 'skyline tuff': 0xffb347, fault: 0xff5a5a, syncline: 0xc88cff, 'Rhyolite Ignimbrite': 0xff8fd0 };
+const trCol = { 'skyline tuff': 0xffb347, 'skyline tuff inferred': 0xb07a2a, fault: 0xff5a5a, 'fault concealed': 0xa83c3c, syncline: 0xc88cff, '2026 fault': 0xffd2d2, '2026 skyline tuff': 0xffe6b3, '2026 syncline': 0xe6ccff, '2026 Rhyolite Ignimbrite': 0xff8fd0 };
 D.traces.forEach(t => polyline(t.pts, trCol[t.kind] ?? 0xffffff, groups.tr, { lift: 2, w: 2.2, lf: true }));
 D.tracks.forEach(t => polyline(t.pts, 0xd8dde6, groups.gaia, { lift: 1.5, opacity: .7, w: 1.3, lf: true }));
 // AOIs
@@ -880,7 +881,7 @@ rtkBase.forEach(b => { b.lab = addLabel(b.aoi + ' RTK base', 'rt', b.e, b.n, b.z
 rtkPts.forEach(p => { p.lab = addLabel(p.id.split('-')[1], 'rt', p.e, p.n, p.z, 4, 'rtkLab'); p.lab.aoi = p.aoi; });
 rtkBase.forEach(b => b.lab.aoi = b.aoi);
 addLabel('Car park (Day 1)', 'ms', D.car[0], D.car[1], D.car[2], 4, 'tr');
-X.bedding.forEach(b => addLabel(`${b.dip}°`, 'bed' + (b.yr === 2026 ? ' b26' : ''), b.e, b.n, b.z, 4, 'bedLab'));
+X.bedding.forEach(b => addLabel(`${b.dip}°`, 'bed' + (b.yr === 2026 ? ' b26' : b.yr === 1960 ? ' b60' : ''), b.e, b.n, b.z, 4, 'bedLab'));
 X.targets.forEach(t => addLabel(t.id, 'tg', t.e, t.n, t.z, 7, 'tgt'));
 X.sections.forEach(sc => { addLabel(sc.name, 'sec', sc.a[0], sc.a[1], null, 8, 'sec'); addLabel(sc.name + '′', 'sec', sc.b[0], sc.b[1], null, 8, 'sec'); });
 const vis = { x3: true, mh: true, la: true, aoi: true, mis: true, rtk: true, tr: true, gaia: false, mhLab: false, laLab: false, bed: true, bedLab: false, pme: false, pus: false, sec: true, tgt: true, unp: false };
@@ -902,7 +903,7 @@ function updLabels() {
 ['bed', 'pme', 'pus', 'sec', 'tgt', 'unp'].forEach(mkGroup);
 // bedding glyphs (strike line + dip tick), rebuilt as you zoom so they stay readable
 const bedCols = [], bedPts = [];
-X.bedding.forEach(b => { const c = b.yr === 2025 ? [.35, .82, 1] : [1, .65, .3]; for (let k = 0; k < 4; k++) { bedPts.push([b.e, b.n, b.z]); bedCols.push(c); } });
+X.bedding.forEach(b => { const c = b.yr === 2025 ? [.35, .82, 1] : b.yr === 1960 ? [.9, .55, 1] : [1, .65, .3]; for (let k = 0; k < 4; k++) { bedPts.push([b.e, b.n, b.z]); bedCols.push(c); } });
 const bedLine = polyline(bedPts, 0, groups.bed, { segments: true, colors: bedCols, lift: 3, w: 3, lf: true });
 const bedStem = polyline(X.bedding.flatMap(b => [[b.e, b.n, b.z], [b.e, b.n, b.z]]), 0xbfefff, groups.bed, { segments: true, lift: 3, w: .9, opacity: .55, tag: 'stem' }); bedStem.L.visible = false;
 let bedScale = 0;
@@ -919,7 +920,7 @@ function buildBedding(L) {
 X.bedding.forEach(b => pickables.push({ kind: 'bed', d: b, g: 'bed', lift: 2.5, lf: true }));
 // unit outlines
 X.poly_me.forEach(p => polyline(p.pts, unitCol[UNIT_NAMES.findIndex(n => n.startsWith(p.unit))] ?? 0xffffff, groups.pme, { lift: 2, w: 1.6, lf: true }));
-X.poly_usgs.forEach(p => polyline(p.pts, 0xf2f2f2, groups.pus, { lift: 2.2, w: 1.1, opacity: .8, lf: true }));
+X.poly_usgs.forEach(p => polyline(p.pts, new THREE.Color(DIB_COL[p.unit] ?? '#f2f2f2'), groups.pus, { lift: 2.2, w: 1.6, opacity: .95, lf: true }));
 // sections
 X.sections.forEach(sc => polyline(sc.pts, 0xffffff, groups.sec, { lift: 3, w: 3, lf: true }));
 markerSets.push(markers(X.ties, 'diamond', 11, groups.sec, () => new THREE.Color(1, .95, .55), 3));
@@ -1044,7 +1045,7 @@ function tgtHTML(t) { return `<h3>${t.id} · suggested AVIRIS validation site</h
   <tr><td>Centre</td><td>${fmt(t.e, 1)} E ${fmt(t.n, 1)} N · ${fmt(t.z, 1)} m<br>${t.lat}, ${t.lon}</td></tr>
   <tr><td>Protocol</td><td>RTK the pixel centre; 3 × 3 pLIBS grid at ~3.6 m spacing across the 10.8 m pixel; one composite bag for ICP/XRD; photo + bedding.</td></tr></table>`; }
 function tipHTML(s) {
-  if (s.kind === 'bed') return `<b class="h">Bedding ${String((s.d.daz + 270) % 360).padStart(3, '0')}/${s.d.dip}</b><div class="small">FieldMove ${s.d.yr} · ${s.d.unit}${s.d.note ? ' · ' + s.d.note : ''}</div>`;
+  if (s.kind === 'bed') return `<b class="h">Bedding ${String((s.d.daz + 270) % 360).padStart(3, '0')}/${s.d.dip}</b><div class="small">${s.d.yr === 1960 ? 'Dibblee 1960 map' : 'FieldMove ' + s.d.yr} · ${s.d.unit}${s.d.note ? ' · ' + s.d.note : ''}</div>`;
   if (s.kind === 'target') return `<b class="h">${s.d.id}</b> <span class="small">${s.d.cls} · ${s.d.aoi}</span><div class="small">Mg-OH ${s.d.d231.toFixed(3)} · ${s.d.unit} · slope ${s.d.slope}°</div>`;
   s = s.d;
   return `<b class="h">${s.id}</b><table>
@@ -1382,7 +1383,7 @@ $('uaClearYes').onclick = () => { clearAllUA(); $('uaConfirm').style.display = '
 mkGroup('b3p'); mkGroup('b3l'); mkGroup('b3t'); vis.b3p = vis.b3l = vis.b3t = true;
 const B3 = { size: 60, len: 300, op: .45, colorBy: 'dip', R: 300, xray: false };
 function bedCol(b) {
-  if (B3.colorBy === 'year') return b.yr === 2025 ? [.35, .82, 1] : [1, .65, .3];
+  if (B3.colorBy === 'year') return b.yr === 2025 ? [.35, .82, 1] : b.yr === 1960 ? [.9, .55, 1] : [1, .65, .3];
   const c = new THREE.Color().setHSL(.66 * (1 - Math.min(1, b.dip / 60)), .85, .55); return [c.r, c.g, c.b];
 }
 function bedVec(b) { // s: strike (horizontal), D: unit down-dip vector in (E, N, Z)
